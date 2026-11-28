@@ -4,7 +4,7 @@
 # KORUNANLAR: .env (gizli), .mp/, storage/ (cookies), youtube_uploads.json,
 #             video_registry.json, docker-compose.yml (VM'e özel yol ayarları).
 set -euo pipefail
-cd /home/ubuntu/shortstube
+cd /home/ubuntu/viralshorts
 
 echo "=== 1) Değişiklikleri çek ==="
 git fetch origin main --quiet

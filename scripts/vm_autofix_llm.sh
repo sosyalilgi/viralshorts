@@ -5,7 +5,7 @@
 #   2) ubuntu crontab             — her 10 dakikada (VM reboot OLMADAN IP değişebilir)
 # Sadece değerler gerçekten değiştiyse container yenilenir; aksi halde hiçbir şey yapmaz.
 set -euo pipefail
-cd /home/ubuntu/shortstube
+cd /home/ubuntu/viralshorts
 
 HOST_IP=$(ip route | awk '/^default / {print $3; exit}')
 VM_IP=$(hostname -I | awk '{print $1}')

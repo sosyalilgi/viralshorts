@@ -32,7 +32,7 @@ from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 from selenium.webdriver.support import expected_conditions as EC  # noqa: E402
 
 HISTORY_FILE = os.path.join(PROJECT_ROOT, "youtube_uploads.json")
-DEFAULT_BOT_PROFILE = os.path.join(PROJECT_ROOT, "storage", "firefox_profile")
+DEFAULT_BOT_PROFILE = os.path.join(PROJECT_ROOT, "storage", "firefox_profile_viralshorts")
 
 
 def bot_profile_dir():
