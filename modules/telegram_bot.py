@@ -523,7 +523,7 @@ def _handle(message):
     if command == "/start":
         _reply(
             chat_id,
-            "🎬 <b>AutoShorts AI</b> bağlı.\n"
+            "🦊 <b>Viral Curiosity</b> botu bağlı.\n"
             "☰ Menü düğmesiyle açılır paneli açabilirsin.\n"
             "Komutlar: /menu /islem /kontrol /status /sira /slot /buyume /saat /feed /run /analyze /stop /help",
         )

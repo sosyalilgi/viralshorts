@@ -147,7 +147,8 @@ def format_event(event, html_mode=True):
         message = message[:3000] + " …"
     if html_mode:
         esc = html_lib.escape
-        head = f"{esc(str(event.get('time', '')))} · {emoji} <b>{esc(source.upper())}</b>"
+        prefix = esc(os.getenv("TELEGRAM_MESSAGE_PREFIX", ""))
+        head = f"{prefix}{esc(str(event.get('time', '')))} · {emoji} <b>{esc(source.upper())}</b>"
         if stage:
             head += f" / <code>{esc(stage)}</code>"
         return f"{head}\n{esc(message)}"
@@ -498,9 +499,10 @@ def send_text(message, chat_id=None, keyboard=False):
     olay kuyruğundan geçer. keyboard=True ise tek-tuş klavyeyi de ekler.
     """
     if chat_id is not None:
+        prefix = str(os.getenv("TELEGRAM_MESSAGE_PREFIX", "") or "")
         payload = {
             "chat_id": str(chat_id),
-            "text": str(message),
+            "text": prefix + str(message) if prefix else str(message),
             "parse_mode": "HTML",
             "disable_web_page_preview": True,
         }

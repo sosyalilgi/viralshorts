@@ -34,9 +34,10 @@ Değişiklik akışı: Windows → public repo push → VM `scripts/vm_sync.sh` 
 
 ## Telegram
 
-Aynı bot token **kullanılamaz** (iki process getUpdates çakışır). İlk fazda
-`TELEGRAM_COMMANDS=false`, sadece bildirim gönderilir, mesajlar `[viral]` prefix'lidir.
-Ayrı bot istenirse BotFather ile yeni token alınır.
+**Ayrı bot kuruldu: `@ViralCur_bot`** (ShortStube botu ile aynı sohbet, ayrı token).
+`TELEGRAM_COMMANDS=true` — getUpdates çakışması yok. Tüm mesajlar
+`TELEGRAM_MESSAGE_PREFIX=[viral] ` ile başlar, iki proje akışı karışmaz.
+Token yalnızca `.env`'de (Windows + VM), repoya asla girmez.
 
 ## Doğrulama katmanı
 
