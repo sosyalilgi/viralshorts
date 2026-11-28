@@ -24,8 +24,8 @@ load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 CANDIDATES_FILE = os.path.join(PROJECT_ROOT, "intelligence", "trend_candidates.json")
 
 DEFAULT_NICHES = [
-    "ancient mystery", "weird history", "ocean facts", "animal biology",
-    "space physics", "invention history", "food history",
+    "ancient shorts", "weird facts shorts", "history shorts", "ocean shorts",
+    "animal shorts", "space shorts", "invention shorts", "food history shorts",
 ]
 
 
@@ -40,9 +40,9 @@ def config():
     niches = [x.strip() for x in raw.split(",") if x.strip()] or DEFAULT_NICHES
     return {
         "enabled": (os.getenv("TREND_ENABLED") or "true").lower() not in ("0", "false", "no"),
-        "min_views": num("TREND_MIN_VIEWS", 50000),
-        "min_velocity": num("TREND_MIN_VELOCITY", 500, float),
-        "max_age_hours": num("TREND_MAX_AGE_HOURS", 72),
+        "min_views": num("TREND_MIN_VIEWS", 1000),
+        "min_velocity": num("TREND_MIN_VELOCITY", 10, float),
+        "max_age_hours": num("TREND_MAX_AGE_HOURS", 168),
         "niches": niches,
         "evergreen": (os.getenv("TREND_EVERGREEN_FALLBACK") or "true").lower() not in ("0", "false", "no"),
     }
@@ -208,7 +208,8 @@ def _search(query):
     url = "https://www.youtube.com/results"
     try:
         response = requests.get(
-            url, params={"search_query": query}, timeout=20,
+            url, params={"search_query": query,
+                         "sp": os.getenv("TREND_SEARCH_SP", "EgQIAxAB")}, timeout=20,
             headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"},
         )
         if response.status_code != 200:
