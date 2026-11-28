@@ -36,21 +36,24 @@ _SAFE_CHUNK = 3800   # güvenli marj (HTML etiketleri/escape payı)
 
 # BotFather /setcommands için hazır metin (komutlar / olmadan, küçük harf).
 COMMANDS = [
-    ("start", "Botu başlat ve hızlı klavyeyi göster"),
-    ("status", "Üretim, zamanlayıcı ve Telegram durumu"),
+    ("start", "Viral Curiosity kontrol merkezini aç"),
+    ("status", "Sistem, slotlar ve kota durumu"),
+    ("slots", "Slot saatlerini göster"),
     ("sira", "Sıradaki üretime kalan süre"),
-    ("slot", "Yayın saati ajanının performans raporu"),
-    ("kontrol", "Sistem kontrolü / sağlık özeti"),
-    ("islem", "Şu an ne yapılıyor / bekleniyor mu"),
-    ("ip", "Sunucu IP adresleri ve erişim linkleri"),
-    ("feed", "Son 8 olayı zaman damgalı göster"),
-    ("run", "1 video üret (yükleme yapmaz)"),
-    ("analyze", "Haftalık strateji analizini başlat"),
-    ("stop", "Çalışan üretimi durdur"),
-    ("help", "Komut listesi ve kısayollar"),
-    ("agent", "Doğal dille üretim emri ver"),
-    ("ceo", "Operasyonel durum raporu ve güvenli yönetim"),
-    ("menu", "Hızlı düğme menüsünü aç"),
+    ("uret", "1 video üret (opsiyonel konu)"),
+    ("otomatik", "Otomatik üretimi aç/kapat"),
+    ("privacy", "Yayın gizliliğini ayarla"),
+    ("saat", "Slot saatini değiştir: /saat 2 13:30"),
+    ("saatekle", "Yeni slot ekle: /saatekle 21:00"),
+    ("saatsil", "Slot kaldır: /saatsil 3"),
+    ("trend", "Bugünün viral konu sinyalleri"),
+    ("analiz", "Büyüme ve hit-rate analizi"),
+    ("ulke", "Kanal coğrafyası (Studio)"),
+    ("log", "Son olaylar"),
+    ("hatalar", "Son hatalar ve uyarılar"),
+    ("yukele", "Bekleyen yüklemeyi tekrar dene"),
+    ("menu", "Inline kontrol panelini aç"),
+    ("yardim", "Komutlar ve doğal dil örnekleri"),
 ]
 
 # Sohbet satırında yalnızca TEK bir düğme kalır; asıl menü inline panelde

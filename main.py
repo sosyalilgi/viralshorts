@@ -422,6 +422,19 @@ async def generate_one(args):
     brain = ContentBrain()
     direction = intelligence.select_creative_direction()
     refresh = intelligence.refresh_topics_from_firecrawl()
+
+    # viralshorts'a özel aşama: trend sinyali (kaynak video İNDİRİLMEZ).
+    try:
+        from modules import trend_discovery
+
+        trend = trend_discovery.discover()
+        trend_titles = [c.get("title", "") for c in (trend.get("candidates") or [])[:5]]
+    except Exception:
+        trend_titles = []
+    run_log.stage(run_id, "trend", "ok", signals=trend_titles)
+    activity.emit("trend", "info", "sinyal",
+                  f"Trend radarı: {len(trend_titles)} konu sinyali (kaynak indirilmedi)",
+                  run_id=run_id, telegram=False)
     try:
         verification = None
         topic = ""
@@ -609,6 +622,14 @@ async def generate_one(args):
         record = {
             "filename": os.path.basename(final_path),
             "created_at": datetime.now().isoformat(timespec="seconds"),
+            "pipeline": {
+                "name": "viralshorts",
+                "mode": "A",  # trend sinyali -> orijinal üretim, kaynak klibi yok
+                "format": "long-short",
+                "target_scenes": 6,
+                "target_seconds": "30-35",
+                "trend_signals": trend_titles,
+            },
             "topic": topic,
             "language": lang,
             "script": script,

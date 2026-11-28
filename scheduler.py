@@ -14,6 +14,7 @@ UTC time slots that match the strongest English-speaking audience windows
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -32,6 +33,9 @@ load_dotenv()
 ensure_ffmpeg_on_path()
 
 STATE_FILE = os.path.join(PROJECT_ROOT, ".mp", "scheduler_state.json")
+# Telegram'dan yazılan runtime ayarları — container restart gerektirmez.
+SLOT_OVERRIDE = os.path.join(PROJECT_ROOT, ".mp", "slot_override.json")
+AUTO_FLAG = os.path.join(PROJECT_ROOT, ".mp", "auto_enabled.json")
 LOG_FILE = os.path.join(PROJECT_ROOT, ".mp", "scheduler.log")
 RUN_LOCK = os.path.join(PROJECT_ROOT, ".mp", "scheduler_run.lock")
 
@@ -106,8 +110,49 @@ def normalize_state(state, today):
 
 
 # ---------------------------------------------------------------- config ----
+def privacy_mode():
+    """Telegram /privacy komutunun yazdığı override, yoksa .env."""
+    try:
+        with open(os.path.join(PROJECT_ROOT, ".mp", "privacy_override.json"),
+                  "r", encoding="utf-8") as handle:
+            value = str(json.load(handle).get("privacy", "")).strip()
+        if value in ("private", "unlisted", "public"):
+            return value
+    except (OSError, json.JSONDecodeError, ValueError):
+        pass
+    return env("SCHEDULE_PRIVACY", "public")
+
+
+def auto_enabled():
+    """Telegram /otomatik komutunun yazdığı bayrak."""
+    try:
+        with open(AUTO_FLAG, "r", encoding="utf-8") as handle:
+            return bool(json.load(handle).get("enabled", True))
+    except (OSError, json.JSONDecodeError, ValueError):
+        return True
+
+
 def slots():
-    """Return [(utc 'HH:MM', runs), ...] from env, with safe defaults."""
+    """Return [(utc 'HH:MM', runs), ...] — önce Telegram override, sonra env."""
+    try:
+        with open(SLOT_OVERRIDE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        override_times = data.get("times") or []
+        if (isinstance(override_times, list) and 1 <= len(override_times) <= 4
+                and all(isinstance(t, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t)
+                        for t in override_times)):
+            override_runs = data.get("runs") or [1] * len(override_times)
+            runs_override = []
+            for index in range(len(override_times)):
+                try:
+                    value = int(override_runs[index]) if index < len(override_runs) else 1
+                except (TypeError, ValueError):
+                    value = 1
+                runs_override.append(max(1, value))
+            return list(zip(override_times, runs_override))
+    except (OSError, json.JSONDecodeError, TypeError):
+        pass
+
     times = [t.strip() for t in env("SCHEDULE_TIMES", "17:00,22:00,23:00").split(",") if t.strip()]
     if not times:
         times = ["17:00", "22:00", "23:00"]
@@ -258,7 +303,7 @@ def build_command(runs, topic=None, force=False):
     cmd += [
         "--runs", str(runs),
         "--lang", env("SCHEDULE_LANG", "en"),
-        "--privacy", env("SCHEDULE_PRIVACY", "public"),
+        "--privacy", privacy_mode(),
         "--upload-method", env("SCHEDULE_UPLOAD_METHOD", "browser"),
     ]
     if env("SCHEDULE_UPLOAD", "true").lower() in ("1", "true", "yes"):
@@ -417,7 +462,17 @@ def run_loop():
     log("🕒 Resident scheduler started.")
     log(f"   Slots (UTC): {', '.join(f'{i}: {t} UTC x{r}' for i, (t, r) in enumerate(slots()))}")
     log(f"   Daily cap: {max_per_day()} Short(s)")
+    was_enabled = True
     while True:
+        if not auto_enabled():
+            if was_enabled:
+                log("⏸️ Otomatik üretim Telegram'dan durduruldu; slotlar bekliyor.")
+                was_enabled = False
+            time.sleep(60)
+            continue
+        if not was_enabled:
+            log("▶️ Otomatik üretim Telegram'dan yeniden açıldı.")
+            was_enabled = True
         index, when = next_slot()
         wait = (when - datetime.now(timezone.utc)).total_seconds()
         log(f"💤 Next: slot {index} at {when.strftime('%Y-%m-%d %H:%M UTC')} "
