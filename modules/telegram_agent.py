@@ -27,7 +27,7 @@ PRIVACIES = ("private", "unlisted", "public")
 SYSTEM_PROMPT = """
 You are the command parser of AutoShorts AI, a local YouTube Shorts automation.
 
-Pipeline you control: verified topic → fact-checked 5-scene script (fusion + judge)
+Pipeline you control: verified topic → fact-checked 6-scene script (fusion + judge, 30-35 sn)
 → edge-tts voice → Coverr vertical stock → FFmpeg montage → truth guard →
 Firefox upload to YouTube Studio.
 

@@ -51,7 +51,10 @@ def allowed_chats():
 
 
 def is_allowed(chat_id):
-    return not allowed_chats() or str(chat_id) in allowed_chats()
+    # Fail-closed: liste boşsa HİÇ kimse yetkili değil. Eski davranış (boş liste =
+    # herkes yetkili) yanlışlıkla `.env` okunmadığında botu herkese açıyordu.
+    allowed = allowed_chats()
+    return bool(allowed) and str(chat_id) in allowed
 
 
 def _write(path, data):
@@ -213,7 +216,7 @@ def execute(action, params):
             state = scheduler.normalize_state(
                 scheduler.load_state(), datetime.now(timezone.utc).strftime("%Y-%m-%d"))
             slots = scheduler.slots()
-            remaining = max(0, 4 - int(state.get("published", 0)))
+            remaining = max(0, scheduler.max_per_day() - int(state.get("published", 0)))
             lines = ["📊 <b>Viral Curiosity durumu</b>"]
             lines.append(f"Otomatik: <b>{'AÇIK' if scheduler.auto_enabled() else 'KAPALI'}</b> · "
                          f"Gizlilik: <code>{scheduler.privacy_mode()}</code>")

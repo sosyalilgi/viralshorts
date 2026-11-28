@@ -120,7 +120,7 @@ def privacy_mode():
             return value
     except (OSError, json.JSONDecodeError, ValueError):
         pass
-    return env("SCHEDULE_PRIVACY", "public")
+    return env("SCHEDULE_PRIVACY", "private")
 
 
 def auto_enabled():
@@ -153,11 +153,11 @@ def slots():
     except (OSError, json.JSONDecodeError, TypeError):
         pass
 
-    times = [t.strip() for t in env("SCHEDULE_TIMES", "17:00,22:00,23:00").split(",") if t.strip()]
+    times = [t.strip() for t in env("SCHEDULE_TIMES", "00:00,06:00,12:00,18:00").split(",") if t.strip()]
     if not times:
-        times = ["17:00", "22:00", "23:00"]
+        times = ["00:00", "06:00", "12:00", "18:00"]
 
-    runs_raw = [r.strip() for r in env("SCHEDULE_RUNS_PER_SLOT", "1,1,1").split(",") if r.strip()]
+    runs_raw = [r.strip() for r in env("SCHEDULE_RUNS_PER_SLOT", "1,1,1,1").split(",") if r.strip()]
     runs = []
     for i, t in enumerate(times):
         try:
@@ -170,9 +170,9 @@ def slots():
 
 def max_per_day():
     try:
-        return max(1, int(env("SCHEDULE_MAX_PER_DAY", "3")))
+        return max(1, int(env("SCHEDULE_MAX_PER_DAY", "4")))
     except ValueError:
-        return 3
+        return 4
 
 
 def local_time(utc_hhmm):

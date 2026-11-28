@@ -50,9 +50,9 @@ def _to_local(dt_utc):
 
 
 def slots():
-    raw = (os.getenv("SCHEDULE_TIMES") or "17:00,22:00,23:00").split(",")
-    times = [t.strip() for t in raw if t.strip()] or ["17:00", "22:00", "23:00"]
-    runs_raw = (os.getenv("SCHEDULE_RUNS_PER_SLOT") or "1,1,1").split(",")
+    raw = (os.getenv("SCHEDULE_TIMES") or "00:00,06:00,12:00,18:00").split(",")
+    times = [t.strip() for t in raw if t.strip()] or ["00:00", "06:00", "12:00", "18:00"]
+    runs_raw = (os.getenv("SCHEDULE_RUNS_PER_SLOT") or "1,1,1,1").split(",")
     result = []
     for index, value in enumerate(times):
         try:

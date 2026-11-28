@@ -11,6 +11,7 @@ eylem allowlist kodda belirlenir.
 
 import json
 import os
+import subprocess
 import time
 from datetime import datetime
 
@@ -27,6 +28,23 @@ from modules import (activity, analyst, countdown, resilience, run_log,
 
 STATE_FILE = os.path.join(PROJECT_ROOT, ".mp", "ceo_state.json")
 SAFE_ACTIONS = ("status", "repair", "generate", "analyze", "retry", "report")
+
+
+def _launch(script_name, args):
+    """Eski telegram_bot._spawn yoktu — shell'siz, allowlist'li süreç başlatma."""
+    log_path = os.path.join(PROJECT_ROOT, ".mp", "ceo_agent.log")
+    try:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        handle = open(log_path, "a", encoding="utf-8")
+        subprocess.Popen(
+            [sys.executable, os.path.join(PROJECT_ROOT, script_name), *args],
+            cwd=PROJECT_ROOT, stdout=handle, stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        return True
+    except Exception as exc:
+        activity.emit("ceo", "error", "başlatma", str(exc)[:160], telegram=False)
+        return False
 
 
 def _load_state():
@@ -314,36 +332,21 @@ def safe_action(action, detail=""):
             "sorun yok" if result.get("ok") else ", ".join(result.get("problems") or [])
         )
     if action == "analyze":
-        try:
-            from modules import telegram_bot
-
-            ok = telegram_bot._spawn("scheduler.py", ("--analyze",))
-            return "📊 Analiz başlatıldı." if ok else "❌ Analiz başlatılamadı."
-        except Exception as e:
-            return f"❌ {str(e)[:120]}"
+        ok = _launch("scheduler.py", ("--analyze",))
+        return "📊 Analiz başlatıldı." if ok else "❌ Analiz başlatılamadı."
     if action == "retry":
-        try:
-            from modules import telegram_bot
-
-            ok = telegram_bot._spawn("scheduler.py", ("--retry-uploads",))
-            return "🔁 Yükleme tekrarı başlatıldı." if ok else "❌ Başlatılamadı."
-        except Exception as e:
-            return f"❌ {str(e)[:120]}"
+        ok = _launch("scheduler.py", ("--retry-uploads",))
+        return "🔁 Yükleme tekrarı başlatıldı." if ok else "❌ Başlatılamadı."
     if action == "generate":
         # YALNIZCA özel yayın. Topic LLM'den değil, kullanıcı mesajından alınır.
         topic = str(detail or "").strip()[:120]
         if not topic:
             return "⚠️ Üretim için konu gerekli. Örn: /ceo üret ahtapotların üç kalbi"
-        try:
-            from modules import telegram_bot
-
-            ok = telegram_bot._spawn("main.py", (
-                "--topic", topic, "--runs", "1",
-                "--upload", "--privacy", "private",
-            ))
-            return ("🎬 Özel üretim başlatıldı: " + topic) if ok else "❌ Başlatılamadı."
-        except Exception as e:
-            return f"❌ {str(e)[:120]}"
+        ok = _launch("main.py", (
+            "--topic", topic, "--runs", "1",
+            "--upload", "--privacy", "private",
+        ))
+        return ("🎬 Özel üretim başlatıldı: " + topic) if ok else "❌ Başlatılamadı."
     return "⚠️ Eylem desteklenmiyor."
 
 

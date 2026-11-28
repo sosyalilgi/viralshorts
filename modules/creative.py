@@ -1,7 +1,7 @@
 """
 Phase 3 — multi-model creative decisions.
 
-- fusion_script: several models write a 5-scene JSON script, a reranker scores
+- fusion_script: several models write a 6-scene JSON script, a reranker scores
   the hooks and a judge picks the winner (or synthesizes a better one).
 - guard_check: a safety model reviews the final metadata before publishing.
 
@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-from modules import llm
+from modules import format_spec, llm
 
 
 def _parse_script(text):
@@ -59,7 +59,7 @@ def _candidate_prompts(base_prompt, count):
     ]
     return [
         base_prompt + f"\n\nCREATIVE ANGLE {i + 1}: {angles[i % len(angles)]}\n"
-                      "Return ONLY the strict JSON array of 5 scenes."
+                      f"Return ONLY the strict JSON array of {format_spec.SCENES} scenes."
         for i in range(count)
     ]
 
@@ -94,7 +94,7 @@ def _judge(topic, candidates, preferred):
     )
     prompt = (
         f"Topic: {topic}\n\n{summaries}\n\n"
-        "Choose the best script for a 25-second YouTube Short. Criteria: original angle, "
+        f"Choose the best script for a {format_spec.target_seconds()}-second YouTube Short. Criteria: original angle, "
         "strong first sentence, clear mechanism, genuine closing question. "
         "Return ONLY strict JSON: {\"choice\": 1}. Do not rewrite the scenes."
     )

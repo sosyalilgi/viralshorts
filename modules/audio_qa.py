@@ -1,8 +1,9 @@
 """Seslendirme QA — FreeLLMAPI STT ile metin/ses doğrulaması.
 
-İlk teslimde **sadece log**: yayını engellemez, pipeline'ı durdurmaz.
-Ciddi uyuşmazlıklar activity akışına (ve Telegram'a) uyarı olarak gider.
-Sayıları kod hesaplar; LLM yorum yazmaz (uydurma yasağı).
+Varsayılan olarak log-only: yayını engellemez. `AUDIO_QA_BLOCK=true` ise
+"mismatch" seviyesindeki sahneler üretimi durdurur. STT erişilemezse
+"unavailable" kaydedilir ve engelleme yapılmaz — altyapı hatası içerik
+hatası sayılmaz. Sayıları kod hesaplar; LLM yorum yazmaz (uydurma yasağı).
 """
 
 import difflib
@@ -16,6 +17,10 @@ _WORD = re.compile(r"[^\w\s]", re.UNICODE)
 
 def enabled():
     return media_client.flag("AUDIO_QA_ENABLED", True)
+
+
+def block_on_mismatch():
+    return media_client.flag("AUDIO_QA_BLOCK", False)
 
 
 def normalize(text):
@@ -54,7 +59,7 @@ def check_scene(text, audio_path):
 
 
 def check_script(script, run_id=None):
-    """Tüm sahneleri kontrol eder; özet + uyarı döndürür (fail-open)."""
+    """Tüm sahneleri kontrol eder; özet döndürür (varsayılan fail-open)."""
     if not enabled():
         return {"enabled": False, "scenes": 0}
     results = []
@@ -64,24 +69,37 @@ def check_script(script, run_id=None):
             continue
         item["scene"] = scene.get("id")
         results.append(item)
+
     mismatches = [r for r in results if r.get("level") == "mismatch"]
     warns = [r for r in results if r.get("level") == "warn"]
+    unavailable = [r for r in results if r.get("level") == "unavailable"]
+    similarities = [r.get("similarity") for r in results
+                    if isinstance(r.get("similarity"), (int, float))]
+    severity = "block" if mismatches else ("warn" if (warns or unavailable) else "ok")
     summary = {
         "enabled": True,
         "scenes": len(results),
-        "avg_similarity": (
-            round(sum(r.get("similarity") or 0 for r in results) / len(results), 3)
-            if results else None
-        ),
+        "avg_similarity": (round(sum(similarities) / len(similarities), 3)
+                           if similarities else None),
         "warn": len(warns),
         "mismatch": len(mismatches),
+        "unavailable": len(unavailable),
+        "severity": severity,
+        "blocking": severity == "block" and block_on_mismatch(),
         "details": results[:5],
     }
     if mismatches:
+        suffix = "ENGELLEYİCİ" if summary["blocking"] else "log-only"
         activity.emit(
             "audio_qa", "warn", "ses-doğrulama",
-            f"{len(mismatches)} sahnede ses/metin uyuşmazlığı (log-only)",
+            f"{len(mismatches)} sahnede ses/metin uyuşmazlığı ({suffix})",
             telegram=True, run_id=run_id, details=summary["details"],
+        )
+    elif unavailable:
+        activity.emit(
+            "audio_qa", "warn", "ses-doğrulama",
+            f"{len(unavailable)} sahnede STT erişilemedi; içerik engellenmedi.",
+            telegram=False, run_id=run_id,
         )
     elif warns:
         activity.emit(

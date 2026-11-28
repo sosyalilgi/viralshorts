@@ -37,7 +37,7 @@ konu patlıyor" bilgisi kullanılır.
 
 ## Yapı
 
-- `modules/trend_discovery.py` — Shorts araması + view/velocity/outlier skoru + niş filtresi
+- `modules/trend_discovery.py` — resmî YouTube Data API + view/velocity/outlier skoru + niş filtresi
 - `modules/brain.py` — 6 sahne, 78-92 kelime, kaynak kilitli senaryo
 - `modules/audio.py` — 34 sn'ye kadar atempo
 - `modules/fact_check.py`, `verify_topic` — aynen korunur
@@ -49,11 +49,12 @@ konu patlıyor" bilgisi kullanılır.
 
 ```bash
 # Windows: geliştirme
-cp .env.example .env   # sonra LLM_API_KEY, APP_PASSWORD, TELEGRAM_* doldur
+cp .env.example .env   # LLM_API_KEY, YOUTUBE_API_KEY, APP_PASSWORD, TELEGRAM_* doldur
 
 # VM: üretim
 git clone https://github.com/sosyalilgi/viralshorts.git /home/ubuntu/viralshorts
-cd /home/ubuntu/viralshorts && bash scripts/vm_install.sh
+cd /home/ubuntu/viralshorts
+docker compose -f deploy/docker-compose.yml up -d --build  # bootstrap + scheduler + webapp
 # Firefox oturumunu ayrı profile aç: python modules/browser_uploader.py --setup-session
 ```
 
@@ -68,4 +69,7 @@ cd /home/ubuntu/viralshorts && bash scripts/vm_install.sh
 
 ## Durum
 
-Faz 0 — iskelet. Trend keşfi ve üretim hattı sıradaki adımlar.
+Üretim hattı çalışır durumda: resmî API trend radarı, kaynak kilitli 6 sahnelik
+senaryo, fakt kontrolü, ses/görsel QA, FFmpeg montaj, iki yükleme yolu ve Telegram
+kontrol merkezi aktif. Windows geliştirme / VM üretim ayrımı ve `.mp/` içindeki
+runtime override'lar hazır.

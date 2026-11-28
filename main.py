@@ -9,7 +9,7 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 
-from modules import activity, audio_qa, fact_check, run_log
+from modules import activity, audio_qa, fact_check, format_spec, run_log
 from modules.brain import ContentBrain
 from modules.asset_manager import AssetManager
 from modules.audio import AudioEngine
@@ -113,8 +113,13 @@ def preflight(args=None):
     if not shutil.which("ffprobe"):
         problems.append("ffprobe not found on PATH — it ships with ffmpeg.")
 
-    if not os.getenv("GEMINI_API_KEY"):
-        problems.append("GEMINI_API_KEY is not set — add it to your .env file.")
+    # Üretim LLM'i FreeLLMAPI üzerinden çalışır; GEMINI_API_KEY artık gerekli değil.
+    from modules import llm
+
+    if not llm.API_KEY:
+        problems.append(
+            "LLM_API_KEY / LLM_FALLBACK_API_KEY is not set — add the FreeLLMAPI key to .env."
+        )
 
     # Pexels is optional: AssetManager falls back to locally generated
     # animated gradient clips when no key is configured.
@@ -566,15 +571,24 @@ async def generate_one(args):
     activity.emit("pipeline", "success", "ses", f"Seslendirme hazır · {voice}", run_id=run_id)
     run_log.stage(run_id, "ses", "ok", voice=voice, scenes=len(script), script=script)
 
-    # 2b. SES QA (STT) — sadece log; hiçbir zaman yayını engellemez.
+    # 2b. SES QA (STT) — varsayılan log-only; AUDIO_QA_BLOCK=true ise engeller.
     try:
         audio_qa_result = audio_qa.check_script(script, run_id=run_id)
     except Exception as exc:
         audio_qa_result = {"enabled": False, "reason": str(exc)[:120]}
     if audio_qa_result.get("enabled"):
-        run_log.stage(run_id, "ses_qa", "ok",
+        severity = audio_qa_result.get("severity", "ok")
+        stage_status = ("fail" if severity == "block" else
+                        "warn" if severity == "warn" else "ok")
+        run_log.stage(run_id, "ses_qa", stage_status,
                       scenes=audio_qa_result.get("scenes"),
-                      mismatch=audio_qa_result.get("mismatch"))
+                      mismatch=audio_qa_result.get("mismatch"),
+                      unavailable=audio_qa_result.get("unavailable"))
+        if audio_qa_result.get("blocking"):
+            return fail("ses_qa",
+                        f"Ses QA uyuşmazlığı engelledi: "
+                        f"{audio_qa_result.get('mismatch')} sahne "
+                        f"(ort. benzerlik {audio_qa_result.get('avg_similarity')})")
 
     # 3. ASSETS: Get Stock Video (görsel stili prompt'a geçilir)
     visual_style = direction.get("style") if direction else None
@@ -626,8 +640,8 @@ async def generate_one(args):
                 "name": "viralshorts",
                 "mode": "A",  # trend sinyali -> orijinal üretim, kaynak klibi yok
                 "format": "long-short",
-                "target_scenes": 6,
-                "target_seconds": "30-35",
+                "target_scenes": format_spec.SCENES,
+                "target_seconds": format_spec.target_seconds(),
                 "trend_signals": trend_titles,
             },
             "topic": topic,

@@ -2,7 +2,7 @@ import json
 import random
 import re
 
-from modules import llm
+from modules import format_spec, llm
 
 # Last model actually used, written into the info pool by main.py.
 LAST_ENGINE = "freellmapi:unknown"
@@ -155,6 +155,7 @@ class ContentBrain:
        details. Output the safe version.
 """
         print(f"📝 Writing script in {lang} for: {topic}...")
+        format_block = "\n".join(format_spec.prompt_lines())
         prompt = f"""
 {viral_block}{source_block}
     You are the lead scriptwriter for a high-retention "Edutainment" YouTube Shorts channel.
@@ -168,9 +169,7 @@ class ContentBrain:
     - **Language:** Write the text strictly in {lang_instruction}.
     - **Perspective:** Strictly **3rd Person** ("Scientists found..." / "Cientistas descobriram...").
     - **Tone:** Engaging, fast-paced, logical. No fluff.
-    - **Structure:** EXACTLY 6 scenes total (viralshorts long-short format).
-    - **Length:** Each scene text is ONE short sentence of 13-16 words. Keep the whole narration between 78 and 92 words so the final video lands at 30-35 seconds.
-    - **Flow:** Hook -> Context -> Mechanism (How it works) -> Twist -> Consequence -> Outro.
+{format_block}
     - **Retention engineering:** Scene 1 must open a loop using a REAL detail from
       the SOURCE OF TRUTH (a genuine fact, never an invented number). Follow it
       with a short question/tease whose answer arrives later. Never answer the
@@ -243,12 +242,13 @@ class ContentBrain:
         from modules import creative
 
         self.last_creative = None
+        format_note = ""
         for attempt in range(max_attempts):
             retry_note = (
                 "\n\nIMPORTANT: The previous attempt was rejected for being too similar "
                 "to an existing video. Use a completely different angle, entities and wording."
                 if attempt else ""
-            )
+            ) + format_note
 
             script_data = None
             try:
@@ -277,6 +277,16 @@ class ContentBrain:
                 print(f"   ⚠️ Script had no usable scenes (attempt {attempt+1}/{max_attempts}).")
                 continue
 
+            fmt_ok, fmt_reason = format_spec.validate_script(script_data)
+            if not fmt_ok:
+                print(f"   ⚠️ Format: {fmt_reason} (attempt {attempt+1}/{max_attempts}).")
+                format_note = (
+                    f"\n\nFORMAT VIOLATION: {fmt_reason}. "
+                    f"Return EXACTLY {format_spec.SCENES} scenes and "
+                    f"{format_spec.WORDS_MIN}-{format_spec.WORDS_MAX} total words."
+                )
+                continue
+
             report = intelligence.originality_report(script_data)
             self.last_originality = report
             if report["ok"]:
@@ -299,7 +309,7 @@ class ContentBrain:
         language_note = "Portuguese (Brazil)" if lang == "pt-BR" else "English"
 
         prompt = f"""
-    You are a YouTube Shorts growth strategist. Write metadata for a 25-second
+    You are a YouTube Shorts growth strategist. Write metadata for a {format_spec.target_seconds()}-second
     faceless edutainment Short. Language: {language_note}.
 
     Topic: {topic}

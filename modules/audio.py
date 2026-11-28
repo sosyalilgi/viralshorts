@@ -10,9 +10,11 @@ from modules import quiet
 class AudioEngine:
     def __init__(self, voice="en-US-AvaNeural"):
         self.voice = voice
+        self.rate = (os.getenv("TTS_RATE") or "+5%").strip()
         self.output_dir = os.path.join(os.getcwd(), "assets", "audio_clips")
         os.makedirs(self.output_dir, exist_ok=True)
-        self.last_report = {"engine": "edge-tts (online)", "voice": voice, "rate": "+10%", "atempo": 1.0}
+        self.last_report = {"engine": "edge-tts (online)", "voice": voice,
+                            "rate": self.rate, "atempo": 1.0}
 
     async def generate_audio(self, text, output_filename, retries=3):
         """
@@ -22,8 +24,8 @@ class AudioEngine:
         
         for attempt in range(retries):
             try:
-                # Rate +10% for engagement
-                communicate = edge_tts.Communicate(text, self.voice, rate="+10%")
+                # Hız .env'den (TTS_RATE); +5% 88-92 kelimede 30-35 sn hedefini tutuyor.
+                communicate = edge_tts.Communicate(text, self.voice, rate=self.rate)
                 await communicate.save(output_path)
                 return output_path
             

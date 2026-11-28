@@ -1,0 +1,97 @@
+{
+  "version": "1.0",
+  "note": "Yerel yaratıcı yön kataloğu. Trend sinyali ile karıştırılmaz; kullanılmış konular registry ile engellenir.",
+  "originality_rules": [
+    "Never copy a viral title, thumbnail, caption or transcript verbatim.",
+    "Treat trend data only as a signal about which real subject is being discussed.",
+    "Write a new 3rd-person narration from the verified source, not from the source video.",
+    "Never add a number, date, cause or comparison that is absent from the verified source.",
+    "Do not reuse a topic already present in the video registry."
+  ],
+  "niches": [
+    {
+      "id": "ancient",
+      "name": "Ancient history",
+      "seeds": ["Ancient engineering", "Lost cities", "Old maps", "Ancient astronomy"]
+    },
+    {
+      "id": "weird_facts",
+      "name": "Weird facts",
+      "seeds": ["Surprising animal facts", "Unusual science facts", "Strange food history"]
+    },
+    {
+      "id": "history",
+      "name": "History",
+      "seeds": ["Forgotten inventions", "Historic mysteries", "Unexpected turning points"]
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean",
+      "seeds": ["Deep sea discoveries", "Coral reef ecology", "Ocean currents"]
+    },
+    {
+      "id": "animals",
+      "name": "Animals",
+      "seeds": ["Animal intelligence", "Unusual adaptations", "Migration patterns"]
+    },
+    {
+      "id": "space",
+      "name": "Space",
+      "seeds": ["Planetary discoveries", "Space missions", "Stars and time"]
+    },
+    {
+      "id": "invention",
+      "name": "Invention",
+      "seeds": ["Accidental inventions", "Materials that changed everything", "Early machines"]
+    },
+    {
+      "id": "food_history",
+      "name": "Food history",
+      "seeds": ["Origins of everyday foods", "Ancient recipes", "Trade routes and spices"]
+    }
+  ],
+  "hook_archetypes": [
+    {
+      "id": "contrast",
+      "name": "Belief vs reality",
+      "instruction": "Open with what people assume, then signal that the verified fact differs."
+    },
+    {
+      "id": "odd_detail",
+      "name": "Strange detail",
+      "instruction": "Open with one genuine, concrete detail from the verified source."
+    },
+    {
+      "id": "open_loop",
+      "name": "Open question",
+      "instruction": "Open with a short question whose answer arrives in a later scene."
+    },
+    {
+      "id": "scale",
+      "name": "Scale surprise",
+      "instruction": "Open with the verified scale of the subject without inventing numbers."
+    }
+  ],
+  "storylines": [
+    {
+      "id": "mechanism",
+      "name": "How it works",
+      "instruction": "Build the video around the verified mechanism, then its consequence."
+    },
+    {
+      "id": "twist",
+      "name": "Hidden twist",
+      "instruction": "Reveal a verified detail that changes how the subject is usually seen."
+    },
+    {
+      "id": "consequence",
+      "name": "Why it matters",
+      "instruction": "Connect the verified facts to a real consequence for people or nature."
+    },
+    {
+      "id": "origin",
+      "name": "Origin story",
+      "instruction": "Follow the verified sequence from origin to present-day result."
+    }
+  ]
+}

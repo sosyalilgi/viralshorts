@@ -14,6 +14,8 @@ from urllib.parse import quote
 import requests
 from dotenv import load_dotenv
 
+from modules import format_spec
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
@@ -145,7 +147,7 @@ Return ONLY strict JSON:
                     "Write a factual brief (6-8 short sentences) about this VERIFIED topic. "
                     "Use only established facts; no speculation, no invented details, "
                     "no dramatic claims. The brief will be the ONLY source allowed for "
-                    "a 5-scene educational script.\n"
+                    f"a {format_spec.SCENES}-scene educational script.\n"
                     f"Topic: {topic}\nVerified fact: {chosen['fact']}\n"
                     f"Source excerpt: {source_text[:1500]}\n\n"
                     'Return ONLY JSON: {"brief": "..."}'
@@ -184,7 +186,7 @@ Return ONLY strict JSON:
 
 
 def build_source_map(topic, fact, brief, source_text=""):
-    """Doğrulanmış konudan 5 sahnelik 'sadece bunları yaz' fakt haritası çıkarır.
+    """Doğrulanmış konudan 6 sahnelik 'sadece bunları yaz' fakt haritası çıkarır.
 
     Bu harita hem yazara (prompt) hem hakeme (kontrol) aynı anda verilir;
     böylece konu ile senaryo aynı gerçek kaynağa bağlı kalır.
@@ -192,17 +194,17 @@ def build_source_map(topic, fact, brief, source_text=""):
     fallback_scenes = [
         {"id": i + 1, "fact": line.strip()[:240], "visual_hint": ""}
         for i, line in enumerate(
-            [p for p in brief.split(".") if p.strip()][:5]
+            [p for p in brief.split(".") if p.strip()][:format_spec.SCENES]
         )
     ]
-    while len(fallback_scenes) < 5:
+    while len(fallback_scenes) < format_spec.SCENES:
         fallback_scenes.append({
             "id": len(fallback_scenes) + 1,
             "fact": (fact or topic)[:240], "visual_hint": "",
         })
 
     prompt = f"""
-You are preparing a FACT-LOCKED outline for a 5-scene educational YouTube Shorts script.
+You are preparing a FACT-LOCKED outline for a {format_spec.SCENES}-scene educational YouTube Shorts script.
 
 Verified topic: {topic}
 Verified fact: {fact or '-'}
@@ -210,7 +212,7 @@ Verified source brief: {brief[:2200]}
 Source excerpt: {source_text[:1200]}
 
 Rules:
-- Produce EXACTLY 5 scenes.
+- Produce EXACTLY {format_spec.SCENES} scenes.
 - Each scene must contain ONE concrete, real fact taken from the verified brief/source.
 - Never invent dates, numbers, places, causes, studies, comparisons or mechanisms.
 - Do not convert the topic into a different event. If the topic is about X, all scenes stay about X.
@@ -218,7 +220,7 @@ Rules:
 
 Return ONLY strict JSON:
 {{"topic_claim":"one sentence restating the verified topic",
-  "scenes":[{{"id":1,"fact":"...","visual_hint":"..."}}, ... 5 items],
+  "scenes":[{{"id":1,"fact":"...","visual_hint":"..."}}, ... {format_spec.SCENES} items],
   "forbidden":["claim that must not appear", ...]}}
 """
     try:
@@ -227,13 +229,13 @@ Return ONLY strict JSON:
         report, _ = llm.ask_json(task="analyst", prompt=prompt, temperature=0.1)
         scenes = report.get("scenes") or []
         cleaned = []
-        for item in scenes[:5]:
+        for item in scenes[:format_spec.SCENES]:
             cleaned.append({
                 "id": len(cleaned) + 1,
                 "fact": str(item.get("fact") or "")[:300],
                 "visual_hint": str(item.get("visual_hint") or "")[:160],
             })
-        if len(cleaned) < 5:
+        if len(cleaned) < format_spec.SCENES:
             cleaned = fallback_scenes
         return {
             "topic_claim": str(report.get("topic_claim") or fact or topic)[:240],

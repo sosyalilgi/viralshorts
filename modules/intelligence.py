@@ -19,6 +19,8 @@ import hashlib
 
 from dotenv import load_dotenv
 
+from modules import format_spec
+
 load_dotenv()
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(__file__))
@@ -231,7 +233,7 @@ def prompt_block(direction):
 - Hook archetype: {hook['name']} — {hook['instruction']}
 - Storyline: {story['name']} — {story['instruction']}
 - Seed idea (use only as inspiration, never as final wording): {direction.get('topic_seed', 'pick within the niche')}
-- Benchmarks: first 3 seconds decide ~68% of viewers; captions appear in ~80% of viral clips; 15-60s is the strongest view band. Our 5-scene / <=30s format already fits.
+- Benchmarks: first 3 seconds decide ~68% of viewers; captions appear in ~80% of viral clips; 15-60s is the strongest view band. Our {format_spec.SCENES}-scene / {format_spec.target_seconds()}s format already fits.
 
 ### ORIGINALITY — HARD RULES
 {rules_text}

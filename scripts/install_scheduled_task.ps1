@@ -13,7 +13,7 @@ if (-not (Test-Path $scheduler)) { throw "scheduler.py not found: $scheduler" }
 # Remove the old single-slot task if present.
 Unregister-ScheduledTask -TaskName "AutoShorts-Daily" -Confirm:$false -ErrorAction SilentlyContinue
 
-$utcTimes = @("17:00", "22:00", "23:00")
+$utcTimes = @("00:00", "06:00", "12:00", "18:00")
 if (Test-Path $envFile) {
     $line = Get-Content $envFile | Where-Object { $_ -match '^SCHEDULE_TIMES=' } | Select-Object -First 1
     if ($line) {
