@@ -25,6 +25,7 @@ RUN_LOCK = os.path.join(MP, "manual_run.lock")
 # action -> (tehlike, açıklama)
 ACTIONS = {
     "status": (False, "sistem durumu"),
+    "slots": (False, "slot listesi"),
     "trend": (False, "bugünün trend sinyalleri"),
     "analyze": (False, "büyüme analizi"),
     "geo": (False, "kanal coğrafyası"),
@@ -215,6 +216,17 @@ def execute(action, params):
             lines.append("Slotlar: " + " / ".join(f"{i}:{t}" for i, (t, _r) in enumerate(slots)))
             lines.append(f"Bugün üretilen: {state.get('published', 0)} · kalan: {remaining}")
             lines.append("Son: " + (state.get("slots") or {}).__str__()[:180])
+            return {"ok": True, "message": "\n".join(lines)}
+
+        if action == "slots":
+            import scheduler
+
+            lines = ["⏰ <b>Slotlar</b>"]
+            for index, (value, runs) in enumerate(scheduler.slots()):
+                hour, minute = (int(x) for x in value.split(":"))
+                local = (datetime.now(timezone.utc).astimezone()).replace(
+                    hour=hour, minute=minute, second=0, microsecond=0)
+                lines.append(f"  {index}: {value} UTC → {local.strftime('%H:%M')} TR · x{runs}")
             return {"ok": True, "message": "\n".join(lines)}
 
         if action in ("slot_set", "slot_add", "slot_remove", "slots_bulk"):
