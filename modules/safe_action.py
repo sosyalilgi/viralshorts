@@ -177,6 +177,8 @@ def request(action, params, chat_id):
         return {"ok": False, "message": "⛔ Bu sohbet yetkili değil."}
     if action not in ACTIONS:
         return {"ok": False, "message": f"Bilinmeyen eylem: {action}"}
+    params = dict(params or {})
+    params["action"] = action
     p = preview(action, params)
     if not p["ok"]:
         return p
@@ -200,6 +202,8 @@ def confirm(token, chat_id):
 
 
 def execute(action, params):
+    params = dict(params or {})
+    params["action"] = action
     validated = _validate(params)
     if not validated["ok"]:
         return {"ok": False, "message": validated["error"]}
@@ -213,20 +217,22 @@ def execute(action, params):
             lines = ["📊 <b>Viral Curiosity durumu</b>"]
             lines.append(f"Otomatik: <b>{'AÇIK' if scheduler.auto_enabled() else 'KAPALI'}</b> · "
                          f"Gizlilik: <code>{scheduler.privacy_mode()}</code>")
-            lines.append("Slotlar: " + " / ".join(f"{i}:{t}" for i, (t, _r) in enumerate(slots)))
+            lines.append("Slotlar: " + " / ".join(f"{i}={t}" for i, (t, _r) in enumerate(slots)))
             lines.append(f"Bugün üretilen: {state.get('published', 0)} · kalan: {remaining}")
             lines.append("Son: " + (state.get("slots") or {}).__str__()[:180])
             return {"ok": True, "message": "\n".join(lines)}
 
         if action == "slots":
             import scheduler
+            from zoneinfo import ZoneInfo
 
             lines = ["⏰ <b>Slotlar</b>"]
             for index, (value, runs) in enumerate(scheduler.slots()):
                 hour, minute = (int(x) for x in value.split(":"))
-                local = (datetime.now(timezone.utc).astimezone()).replace(
+                utc_time = datetime.now(timezone.utc).replace(
                     hour=hour, minute=minute, second=0, microsecond=0)
-                lines.append(f"  {index}: {value} UTC → {local.strftime('%H:%M')} TR · x{runs}")
+                local_time = utc_time.astimezone(ZoneInfo("Europe/Istanbul"))
+                lines.append(f"  {index}: {value} UTC → {local_time.strftime('%H:%M')} TR · x{runs}")
             return {"ok": True, "message": "\n".join(lines)}
 
         if action in ("slot_set", "slot_add", "slot_remove", "slots_bulk"):
