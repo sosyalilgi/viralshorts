@@ -61,7 +61,9 @@ COMMANDS = [
 
 # Sohbet satırında yalnızca TEK bir düğme kalır; asıl menü inline panelde
 # açılıp kapanır (Telegram ReplyKeyboard'ı daraltılamaz).
-BUTTONS = [[{"text": "☰ Menü"}, {"text": "🤖 Agent"}, {"text": "👔 CEO"}]]
+BUTTONS = [[
+    {"text": "☰ Menü"}, {"text": "🎬 Üret"}, {"text": "📈 Trend"}, {"text": "📊 Durum"},
+]]
 
 
 def botfather_commands_text():

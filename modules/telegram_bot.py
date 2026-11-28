@@ -25,6 +25,12 @@ MENU_ROWS = [
     [("🎨 Öneri", "cmd:oner"), ("🧠 Yorum", "cmd:yorum"), ("🕐 Öneri-saat", "cmd:saatozeri")],
     [("❓ Yardım", "cmd:yardim")],
 ]
+# Hem yeni tuşlar hem eski (ShortStube'dan kalmış) tuşlar aynı komuta gider.
+BUTTON_COMMANDS = {
+    "☰ menü": "/menu", "menü": "/menu", "☰ menu": "/menu",
+    "🎬 üret": "/uret", "📈 trend": "/trend", "📊 durum": "/status",
+    "🤖 agent": "/oner", "👔 ceo": "/yorum",
+}
 CLOSED_MARKUP = {"inline_keyboard": []}
 _offset = 0
 _started = False
@@ -101,6 +107,13 @@ def _dispatch(chat_id, command, rest=""):
         except Exception as exc:
             return _reply(chat_id, f"⚠️ Ajan hatası: {str(exc)[:140]}")
 
+    if command == "start":
+        telegram.send_text(
+            "🦊 <b>Viral Curiosity</b> kontrol merkezi hazır. "
+            "Yeni tuşlar aşağıda güncellendi — /yardim tüm komutları gösterir.",
+            chat_id=str(chat_id), keyboard=True,
+        )
+        return _reply(chat_id, "⚡ Hızlı menü:", _markup())
     if command == "menu":
         return _reply(chat_id, "🦊 <b>Viral Curiosity</b> kontrol paneli", _markup())
     if command in ("yardim", "help"):
@@ -191,6 +204,10 @@ def _handle(update):
             text = (message.get("text") or "").strip()
             if not chat_id or not text:
                 return
+            button = BUTTON_COMMANDS.get(text.lower().strip())
+            if button:
+                command, _, rest = button[1:].partition(" ")
+                return _dispatch(chat_id, command, rest.strip())
             if text.startswith("/"):
                 command, _, rest = text[1:].partition(" ")
                 return _dispatch(chat_id, command.lower(), rest.strip())
