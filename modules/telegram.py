@@ -52,6 +52,9 @@ COMMANDS = [
     ("log", "Son olaylar"),
     ("hatalar", "Son hatalar ve uyarılar"),
     ("yukele", "Bekleyen yüklemeyi tekrar dene"),
+    ("oner", "Trend'den orijinal açı önerileri (LLM)"),
+    ("yorum", "Büyüme verisine LLM yorumu"),
+    ("saatozeri", "Slot saatleri için LLM önerisi"),
     ("menu", "Inline kontrol panelini aç"),
     ("yardim", "Komutlar ve doğal dil örnekleri"),
 ]

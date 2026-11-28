@@ -14,7 +14,7 @@ import time
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 
-from modules import safe_action, telegram  # noqa: E402
+from modules import agents, safe_action, telegram  # noqa: E402
 
 MENU_ROWS = [
     [("📊 Durum", "cmd:status"), ("⏰ Slotlar", "cmd:slots")],
@@ -22,6 +22,7 @@ MENU_ROWS = [
     [("🧠 Analiz", "cmd:analiz"), ("🕐 Ülkeler", "cmd:ulke")],
     [("🔒 Gizlilik", "cmd:privacy"), ("▶️ Otomatik", "cmd:otomatik")],
     [("🚨 Hatalar", "cmd:hatalar"), ("🔁 Yükle", "cmd:yukele")],
+    [("🎨 Öneri", "cmd:oner"), ("🧠 Yorum", "cmd:yorum"), ("🕐 Öneri-saat", "cmd:saatozeri")],
     [("❓ Yardım", "cmd:yardim")],
 ]
 CLOSED_MARKUP = {"inline_keyboard": []}
@@ -41,6 +42,14 @@ def _confirm_markup(token):
         {"text": "✅ ONAY", "callback_data": "confirm:" + token},
         {"text": "❌ İPTAL", "callback_data": "cancel:" + token},
     ]]}
+
+
+def _read_json(path):
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def _reply(chat_id, text, markup=None):
@@ -69,6 +78,28 @@ def _dispatch(chat_id, command, rest=""):
         action, params = actions[command]
         result = safe_action.request(action, params, chat_id)
         return _reply(chat_id, result["message"])
+
+    if command in ("oner", "yorum", "saatozeri"):
+        try:
+            if command == "oner":
+                from modules import trend_discovery
+
+                data = _read_json(os.path.join(PROJECT_ROOT, "intelligence", "trend_candidates.json"))
+                titles = [c.get("title", "") for c in (data.get("candidates") or [])[:3]]
+                text = agents.creative(titles[0] if titles else rest.strip(), rest.strip())
+            elif command == "yorum":
+                from modules import analyst
+
+                text = agents.analyst(analyst.growth_context() or {})
+            else:
+                from modules import scheduler, studio_analytics
+
+                advice = _read_json(os.path.join(PROJECT_ROOT, "intelligence", "slot_recommendation.json"))
+                geo = (advice.get("top_regions") if advice else []) or []
+                text = agents.scheduler_advice(geo, [t for t, _r in scheduler.slots()])
+            return _reply(chat_id, text)
+        except Exception as exc:
+            return _reply(chat_id, f"⚠️ Ajan hatası: {str(exc)[:140]}")
 
     if command == "menu":
         return _reply(chat_id, "🦊 <b>Viral Curiosity</b> kontrol paneli", _markup())
@@ -118,6 +149,7 @@ HELP_TEXT = (
     "/uret [konu] · /otomatik [on|off] · /privacy [private|public]\n"
     "/saat 2 13:30 · /saatekle 21:00 · /saatsil 3\n"
     "/trend · /analiz · /ulke · /log · /hatalar · /yukele\n"
+    "/oner · /yorum · /saatozeri  <i>(ücretsiz LLM ajanları)</i>\n"
     "/menu · /yardim\n\n"
     "Doğal dil de çalışır: <i>\"saatleri 9 13 17 21 yap\"</i>, "
     "<i>\"şimdi video üret\"</i>, <i>\"bugünün trendleri ne?\"</i>"
@@ -140,7 +172,14 @@ def _natural_language(chat_id, text):
                           _confirm_markup(result["token"]) if result.get("needs_confirmation") else None)
     if "büyüyor" in low or "analiz" in low or "performans" in low:
         return _dispatch(chat_id, "analiz")
-    return _reply(chat_id, "Anlamadım. Komutları görmek için /yardim yaz.")
+
+    # Kurallı eşleşme yoksa ücretsiz LLM niyet ajanı devreye girer.
+    intent = agents.interpret(text)
+    if not intent.get("ok"):
+        return _reply(chat_id, "🤖 " + str(intent.get("ask") or "Ne demek istediğini anlamadım."))
+    result = safe_action.request(intent["action"], intent.get("params") or {}, chat_id)
+    return _reply(chat_id, result["message"],
+                  _confirm_markup(result["token"]) if result.get("needs_confirmation") else None)
 
 
 def _handle(update):

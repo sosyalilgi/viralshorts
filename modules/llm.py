@@ -48,6 +48,10 @@ CAPABILITIES = {
     "optimizer": ["qwen3.5-397b", "gemini-3.8-flash", "nemotron-3-ultra-550b", "auto"],
     "agent": ["qwen3.5-397b", "gemini-3.8-flash", "auto"],
     "ceo": ["qwen3.5-397b", "nemotron-3-ultra-550b", "gemini-3.8-flash", "auto"],
+    # viralshorts Telegram ajanları — ücretsiz modeller, auto her zaman fallback
+    "support": ["gemini-flash-lite", "qwen3.5-9b", "auto"],
+    "creative": ["fusion", "gemini-3.8-flash", "auto"],
+    "sched": ["gemini-flash-lite", "auto"],
 }
 
 GLOBAL_FALLBACK = ["auto", "free-router", "gemini-flash", "deepseek-v4-flash", "qwen3.8-flash"]

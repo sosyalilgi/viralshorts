@@ -49,6 +49,11 @@ Token yalnızca `.env`'de (Windows + VM), repoya asla girmez.
 - **Runtime override'lar** (restart gerektirmez, `.mp/` içinde, git'e girmez):
   `slot_override.json`, `auto_enabled.json`, `privacy_override.json`.
   `scheduler.py` bunları her çağrıda okur.
+- **Ücretsiz LLM ajanları (`modules/agents.py`):** support (doğal dil → niyet JSON),
+  creative (trend'den orijinal açı), analyst (hazır sayıyı Türkçe yorumlar), scheduler
+  (ülke verisinden saat önerisi). Komutlar: `/oner /yorum /saatozeri`.
+  LLM çıktısı **asla doğrudan yürütülmez**, `safe_action` allowlist'inden geçer;
+  sayı üretmez, sadece gerekçe/niyet yazar. Modeller `auto` fallback zinciriyle ücretsiz.
 - **Üretim aşamaları ShortStube'dan farklı:** `trend → konu → senaryo(6) → fakt_kontrol →
   ses → ses_qa → görseller → montaj → render → kayıt → yayın`. Registry'de `pipeline`
   alanı (`mode:A`, `format:long-short`, `target_seconds:30-35`) kaydedilir.
