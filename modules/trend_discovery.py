@@ -117,12 +117,27 @@ def _walk(node, out):
 
 def _extract(item):
     video_id = item.get("videoId") or ""
+    acc = str(item.get("accessibilityText") or "")
     if not video_id:
-        content_id = item.get("contentId") or ""
-        match = re.search(r"([\w-]{11})", str(content_id))
-        video_id = match.group(1) if match else ""
+        # Yeni Shorts arama yapısı: shortsLockupViewModel.entityId
+        entity = str(item.get("entityId") or "")
+        match = re.search(r"shorts-shelf-item-([\w-]{11})", entity)
+        if match:
+            video_id = match.group(1)
+        else:
+            tap = item.get("onTap") or {}
+            command = (tap.get("innertubeCommand") or {}).get("reelWatchEndpoint") or {}
+            video_id = command.get("videoId") or ""
     if not video_id:
         return None
+
+    # accessibilityText: "Başlık, 143 million views - play Short"
+    if acc:
+        match = re.search(r",\s*[\d.,]+\s*\w+\s*(?:views?|görüntüleme)", acc, re.I)
+        acc_title = acc[:match.start()] if match else acc.split(", play")[0]
+        acc_views = _parse_count(acc)
+    else:
+        acc_title, acc_views = "", None
 
     title = ""
     title_obj = item.get("title") or {}
@@ -135,6 +150,8 @@ def _extract(item):
         meta = ((item.get("metadata") or {}).get("lockupMetadataViewModel") or {})
         title_obj = meta.get("title") or {}
         title = title_obj.get("content", "") if isinstance(title_obj, dict) else ""
+    if not title:
+        title = acc_title
 
     views = _parse_count(
         (item.get("viewCountText") or {}).get("simpleText")
@@ -143,6 +160,8 @@ def _extract(item):
     if views is None:
         meta = ((item.get("metadata") or {}).get("lockupMetadataViewModel") or {})
         views = _parse_count((meta.get("metadata") or {}).get("viewCountText"))
+    if views is None:
+        views = acc_views
 
     age_text = ((item.get("publishedTimeText") or {}).get("simpleText")
                 or (item.get("publishedTimeText") or {}).get("accessibleText"))
@@ -164,6 +183,23 @@ def _extract(item):
         "channel": channel,
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }
+
+
+def _fetch_age_hours(video_id):
+    """Yeni Shorts arama sonucunda tarih yok — watch sayfasından oku."""
+    try:
+        response = requests.get(
+            "https://www.youtube.com/watch", params={"v": video_id}, timeout=12,
+            headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"},
+        )
+        for pattern in (r'"uploadDate":"([^"]+)"', r'"publishDate":"([^"]+)"'):
+            match = re.search(pattern, response.text)
+            if match:
+                published = datetime.fromisoformat(match.group(1).replace("Z", "+00:00"))
+                return max(0.1, (datetime.now(timezone.utc) - published).total_seconds() / 3600)
+    except Exception:
+        pass
+    return None
 
 
 def _search(query):
@@ -214,6 +250,13 @@ def discover():
         if existing and (existing.get("views") or 0) >= (row.get("views") or 0):
             continue
         unique[row["video_id"]] = row
+
+    # Shorts arama kartlarında yayın tarihi yok: ilk 15 aday için watch sayfasından al.
+    if not any(row.get("age_hours") for row in unique.values()):
+        top = sorted(unique.values(), key=lambda r: -(r.get("views") or 0))[:15]
+        for row in top:
+            row["age_hours"] = _fetch_age_hours(row["video_id"])
+            time.sleep(0.2)
 
     scored = []
     for row in unique.values():
