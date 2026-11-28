@@ -238,7 +238,7 @@ def discover():
         return {"ok": False, "reason": "TREND_ENABLED=false"}
     rows = []
     for niche in cfg["niches"]:
-        rows.extend(_search(f"{niche} shorts"))
+        rows.extend(_search(niche if "short" in niche.lower() else f"{niche} shorts"))
         time.sleep(0.4)
 
     # Mevcut registry ile aynı konuyu tekrar üretme
