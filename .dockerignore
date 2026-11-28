@@ -8,3 +8,5 @@ assets/temp/*
 assets/audio_clips/*
 assets/video_clips/*
 *.log
+storage/
+.mp/
