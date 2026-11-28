@@ -88,11 +88,24 @@ def _dispatch(chat_id, command, rest=""):
     if command in ("oner", "yorum", "saatozeri"):
         try:
             if command == "oner":
-                from modules import trend_discovery
+                mode = rest.strip().lower()
+                if mode in ("trend", "trendler", "ham"):
+                    from modules import trend_discovery
 
-                data = _read_json(os.path.join(PROJECT_ROOT, "intelligence", "trend_candidates.json"))
-                titles = [c.get("title", "") for c in (data.get("candidates") or [])[:3]]
-                text = agents.creative(titles[0] if titles else rest.strip(), rest.strip())
+                    data = _read_json(os.path.join(PROJECT_ROOT, "intelligence", "trend_candidates.json"))
+                    titles = [c.get("title", "") for c in (data.get("candidates") or [])[:3]]
+                    text = agents.creative(titles[0] if titles else rest.strip(), rest.strip())
+                else:
+                    # Varsayılan: kanalın kendi içeriği/eşleşmesiyle öneri.
+                    from modules import channel_fit
+
+                    ranked = channel_fit.rank(limit=3)
+                    if ranked:
+                        text = agents.channel_creative(ranked)
+                        channel_fit.save_suggestions(ranked)
+                    else:
+                        text = ("🎯 Eşik geçen kanal uyumlu trend yok — "
+                                "mevcut plan/analiz önerileri kullanılacak.")
             elif command == "yorum":
                 from modules import analyst
 
@@ -162,7 +175,7 @@ HELP_TEXT = (
     "/uret [konu] · /otomatik [on|off] · /privacy [private|public]\n"
     "/saat 2 13:30 · /saatekle 21:00 · /saatsil 3\n"
     "/trend · /analiz · /ulke · /log · /hatalar · /yukele\n"
-    "/oner · /yorum · /saatozeri  <i>(ücretsiz LLM ajanları)</i>\n"
+    "/oner [kanal|trend] · /yorum · /saatozeri  <i>(ücretsiz LLM ajanları)</i>\n"
     "/menu · /yardim\n\n"
     "Doğal dil de çalışır: <i>\"saatleri 9 13 17 21 yap\"</i>, "
     "<i>\"şimdi video üret\"</i>, <i>\"bugünün trendleri ne?\"</i>"

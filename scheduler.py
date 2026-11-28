@@ -277,6 +277,42 @@ def _next_suggestion(slot_index=0):
         return None
 
 
+def _next_channel_trend():
+    """Kanal-uyum skorlu trend önerisinden tüketilmemiş olanı al (LLM uygulamaz)."""
+    path = os.path.join(PROJECT_ROOT, "intelligence", "channel_trend_suggestions.json")
+    if not os.path.exists(path):
+        return None
+    if env("CHANNEL_FIT_ENABLED", "true").lower() in ("0", "false", "no", "off"):
+        return None
+    try:
+        data = json.load(open(path, "r", encoding="utf-8"))
+        try:
+            threshold = float(env("CHANNEL_FIT_MIN_SCORE", "0.55"))
+        except ValueError:
+            threshold = 0.55
+        topics = [t for t in (data.get("topics") or [])
+                  if float(t.get("score") or 0) >= threshold]
+        used_path = os.path.join(PROJECT_ROOT, ".mp", "used_suggestions.json")
+        used = []
+        if os.path.exists(used_path):
+            used = json.load(open(used_path, "r", encoding="utf-8"))
+        available = [t for t in topics if (t.get("topic") or "") not in used]
+        if not available:
+            return None
+        item = available[0]
+        title = str(item.get("topic") or "").strip()
+        if not title:
+            return None
+        used.append(title)
+        os.makedirs(os.path.dirname(used_path), exist_ok=True)
+        with open(used_path, "w", encoding="utf-8") as f:
+            json.dump(used[-30:], f, ensure_ascii=False, indent=2)
+        log(f"🎯 Kanal-uyum önerisi kullanıldı: {title[:70]} ({item.get('niche')}/{item.get('score')})")
+        return title
+    except Exception:
+        return None
+
+
 def pick_topic(slot_index=0):
     single = env("SCHEDULE_TOPIC")
     if single:
@@ -285,6 +321,9 @@ def pick_topic(slot_index=0):
     suggested = _next_suggestion(slot_index)
     if suggested:
         return suggested
+    channel_trend = _next_channel_trend()
+    if channel_trend:
+        return channel_trend
     topics_file = env("SCHEDULE_TOPICS_FILE")
     if topics_file and os.path.isfile(topics_file):
         with open(topics_file, "r", encoding="utf-8") as f:

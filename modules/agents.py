@@ -92,6 +92,58 @@ Return ONLY strict JSON:
         return f"🎨 Yaratıcı ajan hatası: {str(exc)[:120]}"
 
 
+def channel_creative(candidates):
+    """Kanal hafızası+puan dökümüyle trend'den ORİJİNAL açılar önerir."""
+    from modules import channel_fit
+
+    listing = "\n".join(
+        f"- {c.get('title','')} | niş: {c.get('niche','')} | "
+        f"kaynak: {c.get('source_url') or 'yok'} | "
+        f"özet: {(c.get('source_excerpt') or '')[:220]}"
+        for c in candidates[:3]
+    )
+    prompt = f"""
+You are the creative strategist of Viral Curiosity.
+{channel_fit.CHANNEL_IDENTITY}
+
+Below are trend signals that were ALREADY scored by code for this channel:
+{listing}
+
+Suggest 3 ORIGINAL angles for 30-35 second Shorts.
+Rules:
+- Do NOT paraphrase or translate any trend title. Change the QUESTION or the ANGLE.
+- Use ONLY the supplied source excerpt as factual material. Never invent numbers,
+  dates, measurements, names or mechanisms.
+- Every title must be English, catchy, under 80 characters, 3rd-person curiosity framing.
+- Write one short TURKISH reason per title explaining why it fits THIS channel.
+- No meme compilations, no celebrity gossip, no costume/reaction formats.
+
+Return ONLY strict JSON:
+{{"titles": [{{"title":"...","why":"kısa Türkçe gerekçe"}}, ...]}}
+"""
+    try:
+        data, response = llm.ask_json(task="creative", prompt=prompt,
+                                      temperature=0.5, max_tokens=600)
+        rows = (data.get("titles") or [])[:3]
+        if not rows:
+            return "🎯 Kanal uyumlu öneri üretilemedi."
+        lines = ["🎯 <b>Kanal uyumlu öneriler</b>",
+                 f"<i>{channel_fit.CHANNEL_IDENTITY}</i>"]
+        for row, candidate in zip(rows, candidates):
+            comp = candidate.get("components") or {}
+            lines.append(
+                f"  • {str(row.get('title',''))[:90]}\n"
+                f"    <i>{str(row.get('why',''))[:160]}</i>\n"
+                f"    <code>niş {comp.get('niche_fit')} · kanal {comp.get('channel_performance')} "
+                f"· yenilik {comp.get('novelty')} · kaynak {comp.get('source_available')} "
+                f"· toplam {candidate.get('score')}</code>"
+            )
+        lines.append(f"<i>kaynak: {response.model} · sayıları kod hesapladı, trend sadece sinyal</i>")
+        return "\n".join(lines)
+    except Exception as exc:
+        return f"🎯 Kanal öneri ajanı hatası: {str(exc)[:120]}"
+
+
 def analyst(metrics):
     """Hazır sayıları Türkçe yorumlar — sayı üretmez."""
     prompt = f"""

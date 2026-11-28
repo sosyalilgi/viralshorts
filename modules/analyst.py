@@ -672,6 +672,16 @@ def run_report():
         fresh_topics.append(item)
     report["next_topics"] = fresh_topics[:3]
 
+    # Kanal içeriğiyle eşleşen güncel trend sinyalleri (sayıları kod üretir).
+    try:
+        from modules import channel_fit
+
+        ranked = channel_fit.rank(limit=3)
+        report["channel_fit"] = ranked
+        channel_fit.save_suggestions(ranked)
+    except Exception:
+        report["channel_fit"] = []
+
     with open(REPORT_FILE, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
 
@@ -713,6 +723,7 @@ def run_report():
         "generated_at": report["generated_at"],
         "model": response.model,
         "topics": report.get("next_topics", []),
+        "channel_fit": report.get("channel_fit", []),
         "view_data_available": snapshot.get("view_data_available"),
     }
     with open(SUGGESTIONS_FILE, "w", encoding="utf-8") as f:
