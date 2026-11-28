@@ -103,7 +103,7 @@ RULES:
 - Output ONLY the final answer. Do NOT explain your process or repeat the instructions.
 - Never invent or recalculate any number. Never mention numbers not present above.
 - No advice about copyright, .env, spending money or deleting videos.
-Return ONLY strict JSON: {"comment": "2-3 Türkçe cümle"}
+Return ONLY strict JSON: {{"comment": "2-3 Türkçe cümle"}}
 """
     try:
         data, response = llm.ask_json(task="analyst", prompt=prompt,
