@@ -6,8 +6,9 @@ services:
       dockerfile: deploy/Dockerfile
     container_name: viralshorts
     restart: unless-stopped
-    ports:
-      - "8001:8000"
+    # VM host ağı: FreeLLMAPI 127.0.0.1:31415 doğrudan görünür.
+    # Uygulama 8001'de dinler (8000 shortstube'a ait).
+    network_mode: host
     env_file:
       - ../.env
     environment:
@@ -21,7 +22,7 @@ services:
       - ../.mp:/app/.mp
       - ../storage/firefox_profile_viralshorts:/app/storage/firefox_profile_viralshorts
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8001/health"]
       interval: 30s
       timeout: 10s
       retries: 3

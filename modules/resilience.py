@@ -32,7 +32,7 @@ load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
 from modules import quiet, win_tasks
 
-WEBAPP_HEALTH = "http://127.0.0.1:8000/health"
+WEBAPP_HEALTH = "http://127.0.0.1:" + (os.getenv("PORT") or "8001").strip() + "/health"
 PYTHONW = os.path.join(PROJECT_ROOT, "venv", "Scripts", "pythonw.exe")
 PYTHON_UI = os.path.join(PROJECT_ROOT, "venv", "bin", "python")
 WEBAPP_SCRIPT = os.path.join(PROJECT_ROOT, "webapp.py")

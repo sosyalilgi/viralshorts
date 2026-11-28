@@ -55,5 +55,5 @@ EXPOSE 8000
 CMD ["bash", "-c", "\
   python3 -m modules.bootstrap --all && \
   (python3 scheduler.py --loop &) && \
-  python3 webapp.py --host 0.0.0.0 --port 8000 \
+  python3 webapp.py --host 0.0.0.0 --port 8001 \
 "]
