@@ -99,12 +99,18 @@ You are the analyst of a YouTube Shorts channel. Below are REAL metrics computed
 {json.dumps(metrics, ensure_ascii=False)[:2500]}
 
 Write 2-3 short TURKISH sentences: what is working, what is not, one concrete next step.
-RULES: Never invent or recalculate any number. Never mention numbers not present above.
-Do not give advice about copyright, .env, spending money or deleting videos.
+RULES:
+- Output ONLY the final answer. Do NOT explain your process or repeat the instructions.
+- Never invent or recalculate any number. Never mention numbers not present above.
+- No advice about copyright, .env, spending money or deleting videos.
+Return ONLY strict JSON: {"comment": "2-3 Türkçe cümle"}
 """
     try:
-        response = llm.ask(task="analyst", prompt=prompt, temperature=0.35, max_tokens=300)
-        text = re.sub(r"\s+", " ", response.text).strip()
+        data, response = llm.ask_json(task="analyst", prompt=prompt,
+                                      temperature=0.25, max_tokens=250)
+        text = re.sub(r"\s+", " ", str(data.get("comment") or "")).strip()
+        if not text:
+            return "🧠 Analist yorum üretemedi."
         return f"🧠 <b>Analist yorumu</b> <i>({response.model})</i>\n{text[:700]}"
     except Exception as exc:
         return f"🧠 Analist hatası: {str(exc)[:120]}"
