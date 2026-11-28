@@ -1,7 +1,9 @@
 # viralshorts
 
-Trend-aware **orijinal** İngilizce Shorts üretim hattı — ShortStube'ın kardeş projesi.
-Aynı Ubuntu VM'de, ayrı repo / ayrı container / ayrı kanal (`Viral Curiosity`, `@ViralCur`) çalışır.
+Trend-aware **orijinal** İngilizce Shorts üretim hattı. Tamamen bağımsız bir projedir:
+kendi GitHub repo'su, kendi `.env`'si, kendi container'ı (8001), kendi Telegram botu
+(`@ViralCur_bot`), kendi kanalı (`Viral Curiosity`, `@ViralCur`) ve kendi Firefox profili vardır.
+Yönetim tamamen Telegram üzerindendir.
 
 ## Mod A — kaynak videodan HIÇBİR piksel/ses alınmaz
 
@@ -21,16 +23,17 @@ yüklemeyi yasaklar; izin olsa bile geçerlidir ve **kanalın tamamının moneti
 kaldırabilir. Mod A'da kaynak video indirilmez, başlığı kopyalanmaz — sadece "hangi
 konu patlıyor" bilgisi kullanılır.
 
-## ShortStube'dan farklar
+## Bu projenin formatı
 
-| | ShortStube | viralshorts |
-|---|---|---|
-| Konu kaynağı | playbook ağırlıkları + LLM | **trend radarı** + playbook |
-| Sahne / süre | 5 sahne · ~27 sn | **6 sahne · 30-35 sn** |
-| Slot | 3/gün | **4/gün** (6 saat arayla) |
-| Kanal | @socialcuriosityone | **@ViralCur** |
-| Port | 8000 | **8001** |
-| Firefox profili | `storage/firefox_profile` | **`storage/firefox_profile_viralshorts`** |
+| Özellik | Değer |
+|---|---|
+| Konu kaynağı | **trend radarı** + playbook ağırlıkları |
+| Sahne / süre | **6 sahne · 30-35 sn** |
+| Slot | **4/gün** (6 saat arayla) |
+| Kanal | **@ViralCur** |
+| Container portu | **8001** |
+| Firefox profili | **`storage/firefox_profile_viralshorts`** |
+| Telegram botu | **@ViralCur_bot** — tek yönetim arayüzü |
 
 ## Yapı
 

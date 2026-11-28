@@ -24,9 +24,10 @@ HOST = os.getenv("VM_HOST", "172.17.75.200")  # son çare (eski varsayılan)
 USER = os.getenv("VM_USER", "ubuntu")
 PASSWORD = os.getenv("VM_PASSWORD", "")
 KEY_PATH = os.getenv(
-    "VM_SSH_KEY",
-    os.path.join(os.environ.get("TEMP", ""), "shortstube_vm_key"),
-)
+    "VIRAL_SSH_KEY",
+    os.getenv("VM_SSH_KEY")
+    or os.path.join(os.environ.get("TEMP", ""), "shortstube_vm_key"),
+)  # VM ile aynı Ed25519 key; istersen VIRAL_SSH_KEY ile ayrı anahtar ver
 
 
 def _cache_read():

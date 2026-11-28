@@ -1,4 +1,4 @@
-"""ShortStube operasyonel yönetici ajanı (CEO).
+"""viralshorts operasyonel yönetici ajanı (CEO).
 
 Yetki seviyesi: rapor + güvenli onarım.
 - Okur/özetler, soruları yanıtlar, güvenli onarım ve üretim komutlarını çalıştırır.
@@ -179,12 +179,12 @@ def gather():
 def _project_context():
     """CEO LLM'e projeyi ve kuralları anlatan yapılandırılmış bağlam."""
     ctx = {
-        "what": "ShortStube: günde 3 otomatik İngilizce YouTube Shorts üreten "
-                "uçtan uca sistem. Üretim Ubuntu VM'de Docker container'ı olarak çalışır.",
+        "what": "viralshorts: trend sinyalinden orijinal İngilizce Shorts üreten "
+                "bağımsız sistem. Üretim kendi Docker container'ında (8001) çalışır.",
         "production": {
-            "owner": "sadece scheduler.py --loop yeni video üretir (3 slot/gün)",
-            "slots_utc": "17:00 / 22:00 / 00:30 = Türkiye 20:00 / 01:00 / 03:30",
-            "daily_cap": 3,
+            "owner": "sadece scheduler.py --loop yeni video üretir (4 slot/gün)",
+            "slots_utc": "00:00 / 06:00 / 12:00 / 18:00 = TR 03:00 / 09:00 / 15:00 / 21:00",
+            "daily_cap": 4,
             "privacy": "slot'lar PUBLIC yayınlar (kusursuz üretim + doğrulamadan geçerse); "
                        "healer/manuel üretimler PRIVATE kalır",
         },
@@ -229,7 +229,7 @@ def _project_context():
 def summarize(data, question=None):
     """Yerel LLM ile Türkçe, kısa ve karar odaklı özet üretir."""
     prompt = f"""
-You are the operations manager (CEO) of ShortStube — an automated YouTube Shorts
+You are the operations manager (CEO) of viralshorts — an independent original Shorts
 system. You are given a STRUCTURED system state AND the project's own rules
 (`project_rules`). Read BOTH before writing anything.
 

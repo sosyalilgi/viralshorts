@@ -28,6 +28,6 @@ sleep 10
 code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health || true)
 echo "HEALTH=$code"
 if [ "$code" != "200" ]; then
-  echo "UYARI: /health 200 dönmedi — docker logs shortstube ile kontrol et."
+  echo "UYARI: /health 200 dönmedi — docker logs viralshorts ile kontrol et."
 fi
 echo "SYNC_OK $(git rev-parse --short origin/main)"

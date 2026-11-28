@@ -1,5 +1,5 @@
 # ONE-TIME — run in Administrator PowerShell.
-# Creates an Ubuntu 24.04 Hyper-V VM for ShortStube and starts it.
+# ONE-TIME infra helper: creates the shared Ubuntu VM (name kept for compatibility).
 # VM: 8 GB RAM, 4 vCPU, 80 GB dynamic disk, Default Switch (NAT).
 
 $ErrorActionPreference = "Stop"

@@ -190,7 +190,7 @@ def ensure_tunnel():
                 _emit("warn", "tünel", f"Cloudflared servisi çalışmıyor ({info['service']}).",
                       telegram=True)
         # VM'de servis host systemd'de; container'dan restart edilmez.
-        # shortstube-autofix / systemd Restart=always zaten ilgileniyor.
+        # VM autofix servisi / systemd Restart=always zaten ilgileniyor.
     if not healthy and not _is_windows():
         _emit("warn", "tünel", "VM tüneli erişilemiyor (cf-tunnel.service kontrol et).",
               telegram=True)

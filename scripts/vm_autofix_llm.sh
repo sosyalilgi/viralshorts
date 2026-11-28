@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # VM IP'si / host gateway'i değiştiğinde .env'i güncelle.
 # İki tetikleyici:
-#   1) shortstube-autofix.service  — boot'ta bir kez (systemd oneshot)
+#   1) VM autofix systemd oneshot — boot'ta bir kez
 #   2) ubuntu crontab             — her 10 dakikada (VM reboot OLMADAN IP değişebilir)
 # Sadece değerler gerçekten değiştiyse container yenilenir; aksi halde hiçbir şey yapmaz.
 set -euo pipefail

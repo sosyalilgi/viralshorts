@@ -1,4 +1,4 @@
-# ShortStube — Docker / Dokploy image (Ubuntu 22.04 base)
+# viralshorts — Docker / Dokploy image (Ubuntu 22.04 base)
 # Hem Windows hem Docker'da aynı kodu çalıştırır.
 FROM ubuntu:22.04
 

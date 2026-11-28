@@ -1,5 +1,5 @@
 [Unit]
-Description=Cloudflare Tunnel - ShortStube
+Description=Cloudflare Tunnel - viralshorts (shared VM tunnel, optional reference)
 After=network-online.target
 Wants=network-online.target
 

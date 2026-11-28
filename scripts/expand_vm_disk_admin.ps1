@@ -1,5 +1,5 @@
 # ONE-TIME — run in Administrator PowerShell.
-# Expands the ShortStube-Dokploy VM disk from 12 GB to 120 GB.
+# ONE-TIME infra helper: expands the shared VM disk (name kept for compatibility).
 # The VM must be STOPPED first (we stop it here automatically).
 
 $ErrorActionPreference = "Stop"

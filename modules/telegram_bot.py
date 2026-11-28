@@ -25,7 +25,7 @@ MENU_ROWS = [
     [("🎨 Öneri", "cmd:oner"), ("🧠 Yorum", "cmd:yorum"), ("🕐 Öneri-saat", "cmd:saatozeri")],
     [("❓ Yardım", "cmd:yardim")],
 ]
-# Hem yeni tuşlar hem eski (ShortStube'dan kalmış) tuşlar aynı komuta gider.
+# Eski tuş etiketleri de aynı komutlara eşlenir (client reply-keyboard cache'i).
 BUTTON_COMMANDS = {
     "☰ menü": "/menu", "menü": "/menu", "☰ menu": "/menu",
     "🎬 üret": "/uret", "📈 trend": "/trend", "📊 durum": "/status",

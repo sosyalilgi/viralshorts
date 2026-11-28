@@ -1,5 +1,4 @@
-# viralshorts — ayrı container, ayrı port, ayrı Firefox profili.
-# ShortStube (8000) ile aynı VM'de yan yana çalışır.
+# viralshorts — bağımsız container (8001), kendi Firefox profili ve veri katmanı.
 services:
   viralshorts:
     build:

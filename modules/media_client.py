@@ -98,7 +98,7 @@ def post_multipart(path, fields, files, attempts=1):
     """fields: {name: value}; files: [(name, filename, mime, bytes)]."""
     base, key = config()
     timeout = number("MEDIA_TIMEOUT_SECONDS", 90)
-    boundary = "----shortstube" + uuid.uuid4().hex
+    boundary = "----viral" + uuid.uuid4().hex
     chunks = []
     for name, value in (fields or {}).items():
         chunks.append(

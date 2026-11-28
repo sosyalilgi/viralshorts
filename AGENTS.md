@@ -10,9 +10,9 @@ monetizasyonunu kaldırır — izin olsa bile.
 ## Kimlik
 
 - Kanal: **Viral Curiosity** (`@ViralCur`), ID `UCDH6kXHfLC4KRyv4oze7Axg`
-- Aynı Gmail altında Brand Account; ShortStube kanalından ayrı
+- Aynı Gmail altında Brand Account; bağımsız kanal
 - VM: `/home/ubuntu/viralshorts`, container `viralshorts`, port **8001**
-- Firefox profili: `storage/firefox_profile_viralshorts` (ShortStube profiliyle karışmaz)
+- Firefox profili: `storage/firefox_profile_viralshorts` (başka profillerle karışmaz)
 - GitHub: `https://github.com/sosyalilgi/viralshorts`
 
 ## Üretim parametreleri
@@ -20,7 +20,7 @@ monetizasyonunu kaldırır — izin olsa bile.
 - 6 sahne · 78-92 kelime · **30-35 sn** · 1080x1920/30fps
 - 4 slot/gün: 00:00, 06:00, 12:00, 18:00 UTC
 - `SCHEDULE_PRIVACY=private` — ilk QA sonrası public
-- `AUDIO_QA_ENABLED` ve STT doğrulaması ShortStube'dan aynen gelir
+- `AUDIO_QA_ENABLED` ve STT doğrulaması bu projenin kendi modülünde çalışır
 
 ## Roller
 
@@ -29,12 +29,18 @@ monetizasyonunu kaldırır — izin olsa bile.
 | Ubuntu VM | üretim | `true` |
 | Windows | geliştirme / repo | `false` |
 
-Değişiklik akışı: Windows → public repo push → VM `scripts/vm_sync.sh` → container yenile.
+**Bu proje bağımsızdır.** Tüm kod, modül, script ve doküman değişiklikleri yalnızca
+`viralshorts` repo'sunda yapılır; başka projeden dosya kopyalanmaz, başka repo'ya
+commit atılmaz. Paylaşılan tek şeyler altyapıdır (VM, LLM gateway, SSH key), onlar da
+bu projenin kendi `.env`/script'leri üzerinden erişilir.
+
+Değişiklik akışı: Windows (`viralshorts` klasörü) → `sosyalilgi/viralshorts` push →
+VM `/home/ubuntu/viralshorts` → `scripts/vm_sync.sh` → container `viralshorts` yenile.
 `.env`, token, cookie, runtime JSONL asla repoya girmez.
 
 ## Telegram
 
-**Ayrı bot kuruldu: `@ViralCur_bot`** (ShortStube botu ile aynı sohbet, ayrı token).
+**Bot: `@ViralCur_bot`** — ayrı token, tamamen bu projeye ait; mesajlar `[viral]` öneklidir.
 `TELEGRAM_COMMANDS=true` — getUpdates çakışması yok. Tüm mesajlar
 `TELEGRAM_MESSAGE_PREFIX=[viral] ` ile başlar, iki proje akışı karışmaz.
 Token yalnızca `.env`'de (Windows + VM), repoya asla girmez.
@@ -54,12 +60,12 @@ Token yalnızca `.env`'de (Windows + VM), repoya asla girmez.
   (ülke verisinden saat önerisi). Komutlar: `/oner /yorum /saatozeri`.
   LLM çıktısı **asla doğrudan yürütülmez**, `safe_action` allowlist'inden geçer;
   sayı üretmez, sadece gerekçe/niyet yazar. Modeller `auto` fallback zinciriyle ücretsiz.
-- **Üretim aşamaları ShortStube'dan farklı:** `trend → konu → senaryo(6) → fakt_kontrol →
+- **Üretim aşamaları (bu projeye özel):** `trend → konu → senaryo(6) → fakt_kontrol →
   ses → ses_qa → görseller → montaj → render → kayıt → yayın`. Registry'de `pipeline`
   alanı (`mode:A`, `format:long-short`, `target_seconds:30-35`) kaydedilir.
 
 ## Doğrulama katmanı
 
-`verify_topic`, `fact_check`, `upload_ledger`, `originality` ShortStube ile aynı —
-zayıflatılmaz. Trend skoru sadece **hangi gerçek konunun seçileceğini** belirler;
+`verify_topic`, `fact_check`, `upload_ledger`, `originality` bu projenin de
+zayıflatılmayan kurallarıdır. Trend skoru sadece **hangi gerçek konunun seçileceğini** belirler;
 senaryoya uydurma rakam eklenmez.
