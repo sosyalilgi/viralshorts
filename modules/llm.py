@@ -1,0 +1,302 @@
+"""
+FreeLLMAPI multi-model orchestration layer.
+
+One OpenAI-compatible endpoint exposes 300+ models. This module maps each
+pipeline task to a capability profile, discovers which models are actually
+available, and walks a fallback chain so a single busy/dead model never stops
+an unattended Shorts run.
+
+Usage:
+    from modules import llm
+    response = llm.ask(task="script", prompt="...", json_mode=True)
+    response.text / response.model / response.attempts
+"""
+
+import json
+import os
+import re
+import time
+from types import SimpleNamespace
+
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+BASE_URL = (os.getenv("LLM_BASE_URL") or os.getenv("LLM_FALLBACK_BASE_URL")
+            or "http://127.0.0.1:31415/v1").rstrip("/")
+API_KEY = (os.getenv("LLM_API_KEY") or os.getenv("LLM_FALLBACK_API_KEY") or "").strip()
+MODELS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".mp", "llm_models.json")
+USAGE_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".mp", "llm_usage.jsonl")
+CACHE_TTL = 600  # seconds
+
+# Ordered preference lists. Names are matched against /v1/models output.
+CAPABILITIES = {
+    "topic":    ["auto", "auto-route", "free-router", "gemini-flash-lite", "qwen3.5-9b", "default"],
+    "script":   ["fusion", "qwq-32b", "deepseek-r1-distill-qwen-32b", "gemini-3.8-flash",
+                 "gpt-oss-120b", "auto"],
+    "metadata": ["gemini-flash-lite", "qwen3.5-9b", "gpt-5-nano", "auto", "gemini-2.5-flash-lite"],
+    "judge":    ["fusion", "qwq-32b", "gpt-oss-120b", "auto"],
+    "vision":   ["qwen2.5-vl-72b", "qwen3-vl-30b", "qwen3-vl-235b-a22b-instruct",
+                 "nemotron-3.5-super-vl", "llama-3.2-11b-vision", "aya-vision-32b"],
+    "ocr":      ["deepseek-ocr-2", "dots-ocr", "nemotron-parse-2.0"],
+    "code":     ["north-mini-code", "qwen3-coder-480b-a35b-instruct",
+                 "qwen2.5-coder-32b", "codestral", "devstral-2"],
+    "guard":    ["qwen3guard-gen-8b", "llama-guard-3-8b", "nemotron-3.5-content-safety", "sea-guard"],
+    "rank":     ["qwen3-reranker-8b", "auto"],
+    "analyst":  ["gemini-3.8-flash", "nemotron-3-ultra-550b", "qwen3.5-397b", "llama-4-scout"],
+    "optimizer": ["qwen3.5-397b", "gemini-3.8-flash", "nemotron-3-ultra-550b", "auto"],
+    "agent": ["qwen3.5-397b", "gemini-3.8-flash", "auto"],
+    "ceo": ["qwen3.5-397b", "nemotron-3-ultra-550b", "gemini-3.8-flash", "auto"],
+}
+
+GLOBAL_FALLBACK = ["auto", "free-router", "gemini-flash", "deepseek-v4-flash", "qwen3.8-flash"]
+
+# Optional user-facing speed/quality profiles.
+PROFILE = (os.getenv("LLM_PROFILE") or "auto").strip().lower()
+PROFILE_PREFER = {
+    "quality": ["fusion", "qwq-32b", "gpt-oss-120b"],
+    "fast": ["gemini-flash-lite", "qwen3.5-9b", "auto"],
+}
+
+LAST_CALLS = []
+_MODELS_CACHE = {"at": 0, "ids": []}
+
+
+# ------------------------------------------------------------- discovery ---
+def _headers():
+    if not API_KEY:
+        raise RuntimeError(
+            "LLM_API_KEY / LLM_FALLBACK_API_KEY is not set. Add the FreeLLMAPI key to .env."
+        )
+    return {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
+
+
+def discover_models(force=False):
+    """Return the list of model ids, cached for CACHE_TTL seconds."""
+    now = time.time()
+    if not force and _MODELS_CACHE["ids"] and now - _MODELS_CACHE["at"] < CACHE_TTL:
+        return _MODELS_CACHE["ids"]
+
+    ids = []
+    try:
+        response = requests.get(f"{BASE_URL}/models", headers=_headers(), timeout=10)
+        if response.status_code == 200:
+            payload = response.json()
+            ids = [item.get("id") for item in payload.get("data", []) if item.get("id")]
+    except Exception as e:
+        print(f"⚠️ Model discovery failed: {e}")
+
+    if not ids and os.path.exists(MODELS_FILE):
+        try:
+            with open(MODELS_FILE, "r", encoding="utf-8") as f:
+                ids = json.load(f).get("ids", [])
+        except (json.JSONDecodeError, OSError):
+            pass
+
+    _MODELS_CACHE.update({"at": now, "ids": ids})
+    if ids:
+        try:
+            os.makedirs(os.path.dirname(MODELS_FILE), exist_ok=True)
+            with open(MODELS_FILE, "w", encoding="utf-8") as f:
+                json.dump({"fetched_at": now, "ids": ids}, f, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
+    return ids
+
+
+def _resolve(name, available):
+    """Find the closest real model id for a preference name."""
+    if not available:
+        return name
+    if name in available:
+        return name
+    lowered = name.lower()
+    for model_id in available:
+        if model_id.lower() == lowered:
+            return model_id
+    for model_id in available:
+        ml = model_id.lower()
+        if ml.startswith(lowered) or lowered in ml:
+            return model_id
+    return None
+
+
+def candidates(task, prefer=None, fallback=None, available=None):
+    available = available if available is not None else discover_models()
+    ordered = []
+    for group in (prefer or [], CAPABILITIES.get(task, []), fallback or [], GLOBAL_FALLBACK):
+        for name in group:
+            resolved = _resolve(name, available)
+            if resolved and resolved not in ordered:
+                ordered.append(resolved)
+    return ordered
+
+
+# ------------------------------------------------------------------ call ---
+def _log_call(record):
+    LAST_CALLS.append(record)
+    if len(LAST_CALLS) > 100:
+        del LAST_CALLS[:50]
+    try:
+        os.makedirs(os.path.dirname(USAGE_FILE), exist_ok=True)
+        with open(USAGE_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _clean_json(text):
+    text = (text or "").strip()
+    for fence in ("```json", "```JSON", "```"):
+        if text.startswith(fence):
+            text = text[len(fence):].strip()
+    if text.endswith("```"):
+        text = text[:-3].strip()
+    return text
+
+
+def ask(task, prompt, json_mode=False, temperature=0.8, max_tokens=None,
+        prefer=None, fallback=None, timeout=90, votes=1):
+    """
+    Ask the best available model for this task.
+
+    Returns SimpleNamespace(text, model, task, attempts, votes).
+    Raises RuntimeError only when every candidate failed.
+    """
+    available = discover_models()
+    profile_prefer = PROFILE_PREFER.get(PROFILE, []) if task != "vision" else []
+    models = candidates(task, profile_prefer + list(prefer or []), fallback, available)
+    if not models:
+        models = [prefer[0]] if prefer else ["auto"]
+
+    attempts = []
+    for model in models:
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+        }
+        if max_tokens:
+            body["max_tokens"] = max_tokens
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+
+        started = time.time()
+        try:
+            response = requests.post(
+                f"{BASE_URL}/chat/completions",
+                headers=_headers(),
+                json=body,
+                timeout=timeout,
+            )
+            latency = round(time.time() - started, 2)
+
+            if response.status_code != 200:
+                attempts.append({"model": model, "status": response.status_code, "ok": False})
+                _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task,
+                           "model": model, "status": response.status_code, "ok": False,
+                           "latency": latency})
+                continue
+
+            content = response.json()["choices"][0]["message"]["content"]
+            if json_mode:
+                content = _clean_json(content)
+                # Some routers ignore response_format but still return valid JSON.
+                json.loads(content)
+
+            attempts.append({"model": model, "status": 200, "ok": True, "latency": latency})
+            _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task,
+                       "model": model, "status": 200, "ok": True, "latency": latency})
+            return SimpleNamespace(text=content, model=model, task=task,
+                                   attempts=attempts, votes=votes)
+        except Exception as e:
+            attempts.append({"model": model, "status": "error", "ok": False, "error": str(e)[:120]})
+            _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task,
+                       "model": model, "status": "error", "ok": False, "error": str(e)[:120]})
+
+    raise RuntimeError(
+        f"All {len(models)} models failed for task '{task}': "
+        + ", ".join(f"{a['model']}({a['status']})" for a in attempts)
+    )
+
+
+def ask_json(task, prompt, **kwargs):
+    """Ask and guarantee a parsed JSON object."""
+    response = ask(task, prompt, json_mode=True, **kwargs)
+    return json.loads(_clean_json(response.text)), response
+
+
+def ask_vision(task, prompt, image_path, prefer=None, fallback=None, timeout=120):
+    """Send one image plus a prompt to a vision-capable model.
+
+    Tries the OpenAI-style multimodal content list first; if the router rejects
+    it, retries with a plain image_url string. Returns the same namespace as
+    ask() with an extra 'vision' flag.
+    """
+    import base64
+
+    with open(image_path, "rb") as f:
+        raw = f.read()
+    mime = "image/png" if str(image_path).lower().endswith(".png") else "image/jpeg"
+    data_url = f"data:{mime};base64,{base64.b64encode(raw).decode()}"
+
+    available = discover_models()
+    models = candidates(task, prefer, fallback, available)
+    attempts = []
+
+    for model in models:
+        for style in ("list", "string"):
+            image_part = (
+                {"type": "image_url", "image_url": {"url": data_url}}
+                if style == "list" else data_url
+            )
+            content = (
+                [{"type": "text", "text": prompt}, image_part]
+                if style == "list" else prompt
+            )
+            body = {
+                "model": model,
+                "messages": [{"role": "user",
+                              "content": content if style == "list" else [
+                                  {"type": "text", "text": prompt},
+                                  {"type": "image_url", "image_url": {"url": data_url}},
+                              ]}],
+            }
+            if style == "string":
+                # Some routers want a content list but a bare URL string.
+                body["messages"][0]["content"] = [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": data_url},
+                ]
+            started = time.time()
+            try:
+                response = requests.post(f"{BASE_URL}/chat/completions",
+                                         headers=_headers(), json=body, timeout=timeout)
+                latency = round(time.time() - started, 2)
+                if response.status_code != 200:
+                    attempts.append({"model": model, "style": style,
+                                     "status": response.status_code, "ok": False})
+                    continue
+                text = response.json()["choices"][0]["message"]["content"]
+                attempts.append({"model": model, "style": style,
+                                 "status": 200, "ok": True, "latency": latency})
+                _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task + "_vision",
+                           "model": model, "status": 200, "ok": True, "latency": latency})
+                return SimpleNamespace(text=text, model=model, task=task,
+                                       attempts=attempts, vision=True)
+            except Exception as e:
+                attempts.append({"model": model, "style": style, "status": "error",
+                                 "ok": False, "error": str(e)[:100]})
+
+    raise RuntimeError(f"All vision models failed for '{task}': "
+                       + ", ".join(f"{a['model']}({a['status']})" for a in attempts))
+
+
+def capability_summary():
+    """For the info pool / web UI: which models are configured per task."""
+    available = discover_models()
+    return {
+        task: [m for m in (_resolve(name, available) or name for name in names)]
+        for task, names in CAPABILITIES.items()
+    }

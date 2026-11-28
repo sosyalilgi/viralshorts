@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+{% block body %}
+<style>
+  .status { display: flex; align-items: center; gap: 9px; font-size: .9rem; margin-bottom: 12px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.on { background: var(--ok); animation: pulse 1.4s infinite; }
+  .dot.fail { background: var(--err); }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+  .feed {
+    background: #0a0b0f;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 11px;
+    max-height: 340px;
+    overflow: auto;
+    font-size: .78rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .feed-row {
+    display: grid;
+    grid-template-columns: 62px 18px 1fr;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,.045);
+    align-items: start;
+  }
+  .feed-row:last-child { border-bottom: 0; }
+  .feed-row:last-child { animation: feedIn .35s ease-out; }
+  @keyframes feedIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  .feed-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .72rem; padding-top: 1px; }
+  .feed-msg { word-break: break-word; color: #cbd0dd; min-width:0; }
+  .clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .feed-src { display: block; color: var(--muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .03em; }
+  .lv-success { color: var(--ok); }
+  .lv-error   { color: var(--err); }
+  .lv-warn    { color: var(--accent); }
+  .lv-info    { color: #9fb4d8; }
+  .chip {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 999px; padding: 4px 10px; font-size: .72rem; cursor: pointer; margin: 0;
+  }
+  .chip.active { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+  .badge.warn { background: rgba(242,98,46,.16); color: var(--accent); }
+  .badge.ok { background: rgba(62,207,142,.16); color: var(--ok); }
+  .badge.bad { background: rgba(255,107,107,.16); color: var(--err); }
+  .cd-main { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .cd-time { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); line-height: 1.1; }
+  .cd-time.active { color: var(--accent); animation: pulseSlot 1.2s infinite; }
+  .cd-info { color: var(--muted); font-size: .82rem; }
+  .cd-slots { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
+  .cd-slot { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .72rem; color: var(--muted); }
+  .cd-slot.done { border-color: rgba(62,207,142,.45); color: var(--ok); background: rgba(62,207,142,.09); }
+  .cd-slot.next { border-color: var(--accent); color: var(--accent); }
+  .cd-slot.active { border-color: var(--accent); color: #fff; background: rgba(242,98,46,.25); animation: pulseSlot 1.2s infinite; }
+  @keyframes pulseSlot { 0%,100% { opacity:1 } 50% { opacity:.5 } }
+  .slot-row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:.8rem; }
+  .slot-row:last-child { border-bottom:0; }
+  .slot-row b { font-variant-numeric: tabular-nums; }
+  .videos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .vid { border: 1px solid var(--line); border-radius: 14px; padding: 0; overflow: hidden; background: var(--panel-2); transition: transform .18s, border-color .18s; }
+  .vid:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .thumb-wrap { position: relative; aspect-ratio: 9 / 16; background: #000; overflow: hidden; cursor: pointer; }
+  .thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.8); color: #fff; font-size: .7rem; padding: 2px 6px; border-radius: 5px; font-variant-numeric: tabular-nums; }
+  .play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .18s; }
+  .thumb-wrap:hover .play { opacity: 1; }
+  .play span { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.93); color: #111; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+  .vid-body { padding: 11px 12px 13px; }
+  .vid h3 { margin: 0 0 5px; font-size: .86rem; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .vid .meta { color: var(--muted); font-size: .72rem; margin: 0 0 9px; }
+  .badge-mini { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: .66rem; font-weight: 700; }
+  .badge-mini.ok { background: rgba(62,207,142,.16); color: var(--ok); }
+  .badge-mini.wait { background: rgba(150,156,174,.16); color: var(--muted); }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50; }
+  .modal[hidden] { display: none; }
+  .modal-card { width: min(460px, 100%); }
+  .modal video { width: 100%; max-height: 78vh; border-radius: 12px; background: #000; display: block; }
+  .modal button { width: auto; margin-top: 12px; padding: 10px 16px; }
+  .acts { display: flex; gap: 9px; margin-top: 9px; }
+  .acts a, .acts button {
+    flex: 1; margin: 0; padding: 11px; font-size: .85rem; text-align: center;
+    text-decoration: none; border-radius: 9px; font-weight: 600;
+  }
+  .acts a { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .acts button { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .empty { color: var(--muted); font-size: .88rem; text-align: center; padding: 22px 0; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .top a { color: var(--muted); font-size: .8rem; text-decoration: none; }
+</style>
+
+<div class="top">
+  <div>
+    <h1>🎬 AutoShorts AI</h1>
+    <p class="sub">Kısa video üret, izle, indir ve tek tuşla YouTube'a gönder.</p>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <a href="{{ url_for('monitor') }}">Sistem durumu</a>
+    {% if protected %}<a href="{{ url_for('logout') }}">Çıkış</a>{% endif %}
+  </div>
+</div>
+
+<form class="card" id="form">
+  <label for="topic">Konu <span style="text-transform:none">— boş bırakırsan AI seçer</span></label>
+  <input id="topic" name="topic" placeholder="Örn. Neden Sahara bir zamanlar yeşildi?" autocomplete="off">
+
+  <label for="voice">Ses</label>
+  <select id="voice" name="voice">
+    {% for value, label in voices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+  </select>
+
+  <label for="lang">Dil</label>
+  <select id="lang" name="lang">
+    <option value="en">English</option>
+    <option value="pt-BR">Português (Brasil)</option>
+  </select>
+
+  <label for="runs">Kaç video?</label>
+  <input id="runs" name="runs" type="number" min="1" max="10" value="1" inputmode="numeric">
+
+  <label class="check"><input type="checkbox" id="upload" name="upload" value="1"> Otomatik YouTube'a yayınla</label>
+
+  <label for="privacy">Gizlilik</label>
+  <select id="privacy" name="privacy">
+    <option value="private">Gizli — önce incele (önerilen)</option>
+    <option value="unlisted">Bağlantıyla erişilebilir</option>
+    <option value="public">Herkese açık</option>
+  </select>
+
+  <label for="upload_method">Yükleme yöntemi</label>
+  <select id="upload_method" name="upload_method">
+    <option value="auto">Otomatik — Firefox varsa onu kullan</option>
+    <option value="browser">Firefox profili (API anahtarı gerekmez)</option>
+    <option value="api">YouTube Data API</option>
+  </select>
+
+  <label for="llm_profile">Model profili</label>
+  <select id="llm_profile" name="llm_profile">
+    <option value="auto">Otomatik — görev seçer</option>
+    <option value="quality">Kalite — fusion / akıl yürütme</option>
+    <option value="fast">Hızlı — lite modeller</option>
+  </select>
+
+  <button type="submit" id="go">Video üret</button>
+  <div class="err" id="formError" hidden></div>
+</form>
+
+<div class="card">
+  <div class="top" style="margin-bottom:9px">
+    <h2 style="font-size:.95rem;margin:0">Sıradaki üretim</h2>
+    <span class="badge warn" id="cdStatus">BEKLİYOR</span>
+  </div>
+  <div class="cd-main">
+    <div class="cd-time" id="cdTime">--:--:--</div>
+    <div class="cd-info" id="cdInfo">Zamanlayıcı bilgisi alınıyor…</div>
+  </div>
+  <div class="cd-slots" id="cdSlots"></div>
+</div>
+
+<div class="card">
+  <div class="top" style="margin-bottom:9px">
+    <h2 style="font-size:.95rem;margin:0">🤖 Yayın saati ajanı</h2>
+    <button class="ghost" id="slotCheck" style="width:auto;margin:0;padding:6px 10px;font-size:.76rem">Kontrol et</button>
+  </div>
+  <div class="meta" id="slotInfo" style="font-size:.78rem;margin-bottom:6px">Yükleniyor…</div>
+  <div id="slotRows"></div>
+  <button class="ghost" id="slotApply" hidden style="width:auto;margin:10px 0 0">Önerilen saati uygula</button>
+</div>
+
+<div class="card">
+  <div class="top" style="margin-bottom:9px">
+    <h2 style="font-size:.95rem;margin:0">Canlı üretim akışı</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="chip active" data-filter="all">Tümü</button>
+      <button class="chip" data-filter="pipeline">Üretim</button>
+      <button class="chip" data-filter="scheduler">Zamanlama</button>
+      <button class="chip" data-filter="error">Hatalar</button>
+    </div>
+  </div>
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span id="statusText">Hazır</span>
+  </div>
+  <div class="feed" id="feed"><div class="empty" style="padding:10px 0">Akış yükleniyor…</div></div>
+  <button class="ghost" id="stop" hidden>Çalışmayı durdur</button>
+</div>
+
+<div class="card">
+  <div class="top" style="margin-bottom:10px">
+    <h2 style="font-size:.95rem;margin:0">Haftalık strateji</h2>
+    <button class="ghost" id="analyze" style="width:auto;margin:0;padding:8px 12px;font-size:.8rem">Analizi çalıştır</button>
+  </div>
+  {% if report %}
+    <div class="meta" style="margin-bottom:6px">{{ report.generated_at }} · {{ report.model }}</div>
+    <div style="font-size:.86rem;line-height:1.5">{{ report.summary }}</div>
+    {% if report.next_topics %}
+      <div class="meta" style="margin-top:10px">Önerilen konular</div>
+      <ul style="font-size:.84rem;margin:4px 0 0 18px;padding:0">
+        {% for item in report.next_topics %}<li style="margin-bottom:6px">{{ item.topic }} <span style="color:var(--muted)">({{ item.hook }})</span>{% if item.why %}<div style="color:var(--muted);font-size:.78rem">{{ item.why }}</div>{% endif %}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  {% else %}
+    <div class="empty" style="padding:12px 0">Henüz analiz yok. “Analizi çalıştır” ile ilk raporu oluştur.</div>
+  {% endif %}
+  <div class="err" id="analyzeError" hidden></div>
+</div>
+
+<div class="card">
+  <div class="top" style="margin-bottom:9px">
+    <h2 style="font-size:.95rem;margin:0">Otomasyon geçmişi</h2>
+    <span class="meta" style="font-size:.74rem">uçtan uca run kayıtları</span>
+  </div>
+  <div id="runs" style="font-size:.8rem"></div>
+</div>
+
+<div class="card">
+  <div class="top" style="margin-bottom:10px">
+    <h2 style="font-size:.95rem;margin:0">Videolar</h2>
+    <button class="ghost" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:.8rem">Yenile</button>
+  </div>
+  <input id="legacy_topic" name="legacy_topic" placeholder="Konu — sadece eski videolar için (kayıtlı senaryosu olmayanlar)" autocomplete="off">
+  <div id="videos" class="videos-grid"></div>
+</div>
+
+<div class="modal" id="player" hidden>
+  <div class="modal-card">
+    <video id="modalVideo" controls playsinline preload="metadata"></video>
+    <button class="ghost" id="closePlayer">Kapat</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let autoScroll = true;
+let feedSeq = 0;
+let feedEvents = [];
+let feedFilter = 'all';
+
+$('feed').addEventListener('scroll', () => {
+  const el = $('feed');
+  autoScroll = el.scrollHeight - el.scrollTop - el.clientHeight < 40; // en yeni en altta
+});
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    feedFilter = chip.dataset.filter;
+    renderFeed();
+  });
+});
+
+function renderFeed() {
+  const rows = feedEvents.filter(e => {
+    if (e.source === 'system') return false; // iç yükleme kaydı gösterilmez
+    if (e.stage === 'test' || e.source === 'test' || e.source === 'cli') return false; // test kayıtları
+    if (feedFilter === 'pipeline') return ['pipeline', 'webapp', 'analyst'].includes(e.source);
+    if (feedFilter === 'scheduler') return ['scheduler', 'watchdog', 'retry'].includes(e.source);
+    if (feedFilter === 'error') return e.level === 'error' || e.level === 'warn';
+    return true;
+  });
+  // kronolojik: en eski üstte, en yeni altta
+  if (!rows.length) {
+    $('feed').innerHTML = '<div class="empty" style="padding:10px 0">Bu filtrede henüz olay yok.</div>';
+    return;
+  }
+  const emoji = { info: 'ℹ️', success: '✅', warn: '⚠️', error: '❌', debug: '•' };
+  $('feed').innerHTML = rows.map(e => `
+    <div class="feed-row">
+      <span class="feed-time">${escapeHtml(e.time || '')}</span>
+      <span class="lv-${escapeHtml(e.level || 'info')}">${emoji[e.level] || '•'}</span>
+      <span class="feed-msg"><span class="clamp2" title="${escapeHtml(e.message)}">${escapeHtml(e.message)}</span><span class="feed-src">${escapeHtml(e.source || '')}${e.stage ? ' / ' + escapeHtml(e.stage) : ''}</span></span>
+    </div>`).join('');
+  if (autoScroll) $('feed').scrollTop = $('feed').scrollHeight;
+}
+
+async function loadFeed(initial = false) {
+  try {
+    const params = new URLSearchParams({
+      since: initial ? 0 : feedSeq,
+      limit: initial ? 2000 : 500,
+    });
+    const data = await (await fetch('/api/feed?' + params)).json();
+    if (data.events && data.events.length) {
+      feedEvents.push(...data.events);
+      if (feedEvents.length > 2000) feedEvents.splice(0, feedEvents.length - 2000);
+      feedSeq = Math.max(feedSeq, data.seq || 0);
+      renderFeed();
+    } else if (initial) {
+      renderFeed();
+    }
+  } catch (e) { /* geçici bağlantı hatası; sonraki tur tekrar dener */ }
+}
+
+let cdTarget = 0;
+let cdActive = null;
+let cdSeconds = 0;
+
+function renderCountdown() {
+  const remaining = Math.max(0, Math.floor((cdTarget - Date.now()) / 1000));
+  const h = String(Math.floor(remaining / 3600)).padStart(2, '0');
+  const m = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
+  const s = String(remaining % 60).padStart(2, '0');
+  $('cdTime').textContent = `${h}:${m}:${s}`;
+  $('cdTime').className = 'cd-time' + (cdActive !== null ? ' active' : '');
+  const badge = $('cdStatus');
+  if (cdActive !== null) {
+    badge.textContent = `SLOT ${cdActive} ÜRETİLİYOR`;
+    badge.className = 'badge warn';
+  } else if (remaining <= 0) {
+    badge.textContent = 'BAŞLIYOR';
+    badge.className = 'badge warn';
+  } else {
+    badge.textContent = 'BEKLİYOR';
+    badge.className = 'badge ok';
+  }
+}
+
+async function loadCountdown() {
+  try {
+    const d = await (await fetch('/api/countdown')).json();
+    cdTarget = d.next.epoch_ms;
+    cdSeconds = d.next.seconds_left;
+    cdActive = d.active;
+    $('cdInfo').textContent = `Slot ${d.next.index} · ${d.next.local} · ${d.next.runs} video`
+      + (cdActive !== null ? ` · şu an Slot ${cdActive} çalışıyor` : '');
+    $('cdSlots').innerHTML = d.slots.map(s => {
+      const state = s.active ? 'active' : (s.done_today ? 'done' : (s.index === d.next.index ? 'next' : ''));
+      const mark = s.active ? ' · ÜRETİLİYOR' : (s.done_today ? ' ✓' : '');
+      return `<span class="cd-slot ${state}">Slot ${s.index} · ${s.local}${mark}</span>`;
+    }).join('');
+    renderCountdown();
+  } catch (e) { /* geçici */ }
+}
+
+async function loadRuns() {
+  try {
+    const runs = await (await fetch('/api/runs')).json();
+    if (!runs.length) { $('runs').innerHTML = '<div class="empty" style="padding:8px 0">Henüz run kaydı yok.</div>'; return; }
+    $('runs').innerHTML = runs.slice(0, 8).map(r => {
+      const ok = r.status === 'ok';
+      const badge = ok ? 'ok' : (r.status === 'failed' ? 'bad' : 'warn');
+      const stages = Object.keys(r.stages || {}).join(' → ') || '—';
+      const heal = (r.healing || []).length;
+      return `<div class="slot-row"><span>${escapeHtml(r.run_id)}<br><span style="color:var(--muted);font-size:.7rem">${escapeHtml((r.meta && r.meta.topic) || r.kind)} · ${escapeHtml(stages)}</span></span>`
+        + `<b><span class="badge ${badge}">${escapeHtml(r.status)}</span>${heal ? ' 🤖' + heal : ''}</b></div>`;
+    }).join('');
+  } catch (e) { /* geçici */ }
+}
+
+async function loadSlots() {
+  try {
+    const d = await (await fetch('/api/slots')).json();
+    $('slotInfo').textContent = `Gözlem ${d.days_observed}/${d.days_required} gün · `
+      + `${d.performance.total_samples} örnek (${d.performance.window_hours}s) · `
+      + `eşik ${d.threshold}x · hedef Slot ${d.candidate_slot}`;
+    $('slotRows').innerHTML = d.performance.slots.map(s => {
+      const target = s.index === d.candidate_slot;
+      return `<div class="slot-row"><span>${target ? '🎯 ' : ''}Slot ${s.index} · ${s.utc} UTC</span>`
+        + `<b>${s.median.toLocaleString('tr-TR')} izlenme · n=${s.samples}</b></div>`;
+    }).join('');
+    const rec = d.recommendation || {};
+    const apply = $('slotApply');
+    apply.hidden = !rec.switch;
+    if (rec.switch) {
+      apply.textContent = `Slot ${d.candidate_slot}: ${rec.from_utc} → ${rec.to_utc} UTC — uygula`;
+    }
+  } catch (e) { /* geçici */ }
+}
+
+$('slotCheck').addEventListener('click', async () => {
+  const btn = $('slotCheck');
+  btn.disabled = true;
+  btn.textContent = 'Kontrol ediliyor…';
+  try { await fetch('/api/slots/check', { method: 'POST' }); await loadSlots(); } catch (e) {}
+  btn.disabled = false;
+  btn.textContent = 'Kontrol et';
+});
+
+$('slotApply').addEventListener('click', async () => {
+  if (!confirm('Önerilen yayın saati uygulansın mı? .env ve zamanlayıcı görevleri güncellenecek.')) return;
+  const btn = $('slotApply');
+  btn.disabled = true;
+  try { await fetch('/api/slots/apply', { method: 'POST' }); await loadSlots(); } catch (e) {}
+  btn.disabled = false;
+});
+
+let videoSignature = '';
+let lastVideos = [];
+
+function renderVideos(videos) {
+  const signature = JSON.stringify(videos.map(v => [
+    v.name, v.mtime, v.youtube_url, v.privacy, v.summary, v.duration, v.title
+  ]));
+  if (signature === videoSignature) return; // avoid flicker / reset every 2s
+
+  const openDetails = Array.from(document.querySelectorAll('details.pool[open]'))
+    .map(d => d.dataset.name);
+
+  videoSignature = signature;
+  lastVideos = videos;
+
+  if (!videos.length) {
+    $('videos').innerHTML = '<div class="empty">Henüz video yok. Yukarıdan bir tane üret.</div>';
+    return;
+  }
+  $('videos').innerHTML = videos.map(v => `
+    <div class="vid" data-name="${escapeHtml(v.name)}">
+      <div class="thumb-wrap" onclick="openPlayer('${encodeURIComponent(v.name)}')">
+        <img class="thumb" loading="lazy" alt=""
+             src="/thumb/${encodeURIComponent(v.name)}">
+        <span class="dur">${escapeHtml(v.duration || '--:--')}</span>
+        <div class="play"><span>▶</span></div>
+      </div>
+      <div class="vid-body">
+      <h3>${escapeHtml(v.title || v.name)}</h3>
+      <div class="meta">${v.created} · ${v.size_mb} MB · <span class="badge-mini ${v.youtube_url ? 'ok' : 'wait'}">${v.youtube_url ? 'YAYINDA' : 'TASLAK'}</span></div>
+      <div class="acts">
+        <a href="/download/${encodeURIComponent(v.name)}">İndir</a>
+        <button onclick="del('${v.name.replace(/'/g, "\\'")}')">Sil</button>
+      </div>
+      ${v.youtube_url
+        ? `<div class="meta uploaded">✅ <a href="${v.youtube_url}" target="_blank" rel="noopener">YouTube'da (${v.privacy || 'private'})</a></div>`
+        : `<form class="upform" onsubmit="uploadExisting(event, '${encodeURIComponent(v.name)}')">
+             <select name="privacy" aria-label="Upload privacy">
+               <option value="private">Gizli</option>
+               <option value="unlisted">Bağlantıyla</option>
+               <option value="public">Herkese açık</option>
+             </select>
+             <button type="submit">YouTube'a yükle</button>
+           </form>`}
+      ${v.summary ? `<details class="pool" data-name="${escapeHtml(v.name)}"><summary>ℹ️ Üretim bilgisi</summary>
+        <div class="pool-body">
+          <div class="prow"><span>Konu</span><b>${escapeHtml(v.summary.topic)}</b></div>
+          <div class="prow"><span>Dil</span><b>${escapeHtml(v.summary.language)}</b></div>
+          <div class="prow"><span>Yön</span><b>${escapeHtml(v.summary.direction)}</b></div>
+          <div class="prow"><span>Senaryo</span><div>${v.summary.script.map((s, i) => `<div class="scene"><i>${i + 1}</i>${escapeHtml(s)}</div>`).join('')}</div></div>
+          <div class="prow"><span>Özgünlük</span><b>${escapeHtml(v.summary.originality)}</b></div>
+          <div class="prow"><span>Yaratıcı seçim</span><b>${escapeHtml(v.summary.creative || '—')}</b></div>
+          <div class="prow"><span>Güvenlik</span><b>${escapeHtml(v.summary.guard || '—')}</b></div>
+          <div class="prow"><span>Senaryo motoru</span><b>${escapeHtml(v.summary.llm)}</b></div>
+          <div class="prow"><span>Ses</span><b>${escapeHtml(v.summary.audio)}</b></div>
+          <div class="prow"><span>Görseller</span><b>${escapeHtml(v.summary.visuals)}</b></div>
+          <div class="prow"><span>Render</span><b>${escapeHtml(v.summary.render)}</b></div>
+          <div class="prow"><span>Avatar sahneleri</span><b>${escapeHtml(v.summary.avatar)}</b></div>
+          <div class="prow"><span>Görsel QA</span><b>${escapeHtml(v.summary.visual || '—')}</b></div>
+          <div class="prow"><span>YouTube</span><b>${escapeHtml(v.summary.upload)}</b></div>
+          <div class="prow"><span>Başlık</span><b>${escapeHtml(v.summary.title)}</b></div>
+          <div class="prow"><span>Etiketler</span><b>${escapeHtml(v.summary.tags)}</b></div>
+        </div>
+        <a class="raw-link" href="/info/${encodeURIComponent(v.name)}" target="_blank" rel="noopener">Ham JSON</a>
+      </details>` : ''}
+      </div>
+    </div>`).join('');
+
+  // Restore any info panels that were open before the refresh.
+  openDetails.forEach(name => {
+    const el = document.querySelector(`details.pool[data-name="${CSS.escape(name)}"]`);
+    if (el) el.open = true;
+  });
+}
+
+function openPlayer(encoded) {
+  const player = $('player');
+  const video = $('modalVideo');
+  video.src = '/videos/' + encoded;
+  player.hidden = false;
+  video.currentTime = 0;
+  video.play().catch(() => {});
+}
+
+function closePlayer() {
+  const video = $('modalVideo');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  $('player').hidden = true;
+}
+
+$('closePlayer').addEventListener('click', closePlayer);
+$('player').addEventListener('click', e => { if (e.target === $('player')) closePlayer(); });
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+async function uploadExisting(e, encoded) {
+  e.preventDefault();
+  const name = decodeURIComponent(encoded);
+  const form = e.target;
+  const fd = new FormData();
+  fd.append('privacy', form.privacy.value);
+  fd.append('upload_method', $('upload_method').value);
+  fd.append('lang', $('lang').value);
+  fd.append('topic', ($('legacy_topic').value || '').trim());
+  const btn = form.querySelector('button');
+  btn.disabled = true;
+  btn.textContent = 'Yükleniyor…';
+  const res = await fetch('/upload/' + encodeURIComponent(name), { method: 'POST', body: fd });
+  const body = await res.json();
+  if (!body.ok) {
+    if (body.already_uploaded) {
+      btn.textContent = '✓ Zaten yüklendi';
+      btn.title = body.error || '';
+      if (body.url) {
+        const link = document.createElement('a');
+        link.href = body.url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'YouTube\'da aç ↗';
+        link.style.marginLeft = '8px';
+        btn.after(link);
+      }
+    } else {
+      alert(body.error || 'Yükleme başlatılamadı.');
+      btn.disabled = false;
+      btn.textContent = 'YouTube\'a yükle';
+    }
+  }
+  poll();
+}
+
+async function del(name) {
+  if (!confirm('Delete ' + name + '?')) return;
+  await fetch('/delete/' + encodeURIComponent(name), { method: 'POST' });
+  poll();
+}
+
+async function poll() {
+  let data;
+  try {
+    data = await (await fetch('/api/status')).json();
+  } catch (e) {
+    return; // transient; the next tick retries
+  }
+
+  const running = data.running;
+  $('dot').className = 'dot' + (running ? ' on' : (data.returncode ? ' fail' : ''));
+  $('go').disabled = running;
+  $('go').textContent = running ? 'Üretiliyor…' : 'Video üret';
+  $('stop').hidden = !running;
+
+  const uploading = (data.command || '').includes('--upload-existing');
+  if (running) {
+    $('statusText').textContent = uploading
+      ? 'YouTube\'a yükleniyor…'
+      : `Çalışıyor — ${data.command || ''} (${data.started_at})`;
+  } else if (data.returncode === 0) {
+    $('statusText').textContent = uploading ? 'Yükleme tamamlandı' : 'Tamamlandı';
+  } else if (data.returncode !== null) {
+    $('statusText').textContent = `Hata (kod ${data.returncode})`;
+  } else {
+    $('statusText').textContent = 'Hazır';
+  }
+
+  renderVideos(data.videos);
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('formError').hidden = true;
+  $('go').disabled = true;
+  const res = await fetch('/generate', { method: 'POST', body: new FormData($('form')) });
+  const body = await res.json();
+  if (!body.ok) {
+    $('formError').textContent = body.error || 'Başlatılamadı.';
+    $('formError').hidden = false;
+    $('go').disabled = false;
+  }
+  poll();
+});
+
+$('stop').addEventListener('click', async () => {
+  await fetch('/stop', { method: 'POST' });
+  poll();
+});
+
+$('analyze').addEventListener('click', async () => {
+  const btn = $('analyze');
+  btn.disabled = true;
+  btn.textContent = 'Çalışıyor…';
+  const res = await fetch('/analyze', { method: 'POST' });
+  const body = await res.json();
+  if (!body.ok) {
+    $('analyzeError').textContent = body.error || 'Analiz başlatılamadı.';
+    $('analyzeError').hidden = false;
+  }
+  setTimeout(() => location.reload(), 30000);
+});
+
+$('refresh').addEventListener('click', () => {
+  videoSignature = '';
+  poll();
+});
+
+loadFeed(true);
+loadCountdown();
+loadSlots();
+loadRuns();
+poll();
+setInterval(poll, 2000);
+setInterval(() => loadFeed(false), 3000);
+setInterval(loadCountdown, 5000);
+setInterval(renderCountdown, 1000);
+setInterval(loadSlots, 30000);
+setInterval(loadRuns, 15000);
+</script>
+{% endblock %}

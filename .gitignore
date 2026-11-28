@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+venv/
+
+# Environment variables (Critical for security)
+.env
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Build outputs
+/dist
+/build
+/video-gen
+/assets/audio_clips
+/assets/final
+/assets/temp
+/assets/video_clips
+/assets/image_cache
+/assets/video_gen_cache
+__pycache__/
+*.pyc
+/assets/avatar/avatar.mp4
+/assets/avatar/Gemini_Generated_Image_ww2ko4ww2ko4ww2k.png
+*.log
+
+# İzole tarayıcı profilleri — ASLA commit edilmez (çerez/anahtar içerir)
+storage/
+
+# Yerel runtime önbellek (VM IP keşfi dahil)
+.mp/
+
+# Runtime intelligence / activity state (git'e girmez)
+intelligence/activity_feed.jsonl
+intelligence/analytics_report.json
+intelligence/analytics_history.json
+intelligence/playbook_weights.json
+intelligence/slot_optimizer_state.json
+intelligence/slot_views.jsonl
+intelligence/pipeline_runs.jsonl
+intelligence/growth_metrics.json
+intelligence/trend_candidates.json
+intelligence/geography.json
+intelligence/slot_recommendation.json
+
+# YouTube API credentials (NUNCA commitar!)
+client_secrets.json
+token.pickle
+upload_history.json
+metadata_review.json

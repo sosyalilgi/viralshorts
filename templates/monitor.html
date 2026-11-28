@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Sistem Durumu — AutoShorts AI{% endblock %}
+{% block body %}
+
+<style>
+  .m-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .m-head a { color: var(--muted); font-size: .85rem; text-decoration: none; }
+  .m-title { font-size: 1.5rem; margin: 0 0 4px; }
+  .m-sub { color: var(--muted); font-size: .82rem; margin: 0 0 18px; }
+  .m-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start; }
+  .m-grid .card { margin-bottom:0; }
+  .m-wide { grid-column:1/-1; }
+  .kv { display: grid; grid-template-columns: 118px 1fr; gap: 6px 10px; font-size: .84rem; }
+  .kv span { color: var(--muted); text-transform: uppercase; font-size: .68rem; letter-spacing: .04em; padding-top: 2px; }
+  .kv b { font-weight: 500; word-break: break-all; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+  .badge.ok { background: rgba(62,207,142,.16); color: var(--ok); }
+  .badge.bad { background: rgba(255,107,107,.16); color: var(--err); }
+  .badge.warn { background: rgba(242,98,46,.16); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  th { text-align: left; color: var(--muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .vrow { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .vrow:last-child { border-bottom: 0; }
+  .vrow .nm { font-size: .82rem; font-weight: 600; word-break: break-all; }
+  .vrow .tp { color: var(--muted); font-size: .76rem; margin: 2px 0 4px; }
+  .vrow a { font-size: .76rem; color: var(--ok); }
+  .empty { color: var(--muted); font-size: .84rem; padding: 12px 0; }
+  .feed { background:#0a0b0f; border:1px solid var(--line); border-radius:10px; padding:8px 11px; max-height:360px; overflow:auto; font-size:.78rem; line-height:1.5; }
+  .feed-row { display:grid; grid-template-columns:62px 18px 1fr 56px; gap:8px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.045); align-items:start; }
+  .feed-row:last-child { border-bottom:0; }
+  .feed-row:last-child { animation: feedIn .35s ease-out; }
+  @keyframes feedIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+  .feed-time { color:var(--muted); font-size:.72rem; font-variant-numeric:tabular-nums; padding-top:1px; }
+  .feed-msg { word-break:break-word; color:#cbd0dd; min-width:0; }
+  .clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .feed-src { display:block; color:var(--muted); font-size:.66rem; text-transform:uppercase; letter-spacing:.03em; }
+  .lv-success{color:var(--ok)} .lv-error{color:var(--err)} .lv-warn{color:var(--accent)} .lv-info{color:#9fb4d8}
+  .chip { background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:4px 10px; font-size:.72rem; cursor:pointer; margin:0; }
+  .chip.active { background:var(--panel-2); color:var(--text); border-color:var(--accent); }
+  .next-strip { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:9px; }
+  .next-pill { border:1px solid var(--line); border-radius:999px; padding:3px 9px; font-size:.7rem; color:var(--muted); }
+</style>
+
+<div class="m-head">
+  <a href="{{ url_for('index') }}">← Ana sayfa</a>
+  <button class="ghost" id="refresh" style="width:auto;margin:0;padding:8px 12px;font-size:.8rem">Yenile</button>
+</div>
+
+<h1 class="m-title">🖥️ Sistem Durumu</h1>
+<p class="m-sub" id="updated">Yükleniyor…</p>
+
+<div class="m-grid">
+<div class="card">
+  <h2 style="font-size:.95rem;margin:0 0 12px">Bilgisayar</h2>
+  <div class="kv" id="pc">Yükleniyor…</div>
+</div>
+
+<div class="card">
+  <h2 style="font-size:.95rem;margin:0 0 12px">Servisler</h2>
+  <div class="kv" id="services">Yükleniyor…</div>
+</div>
+
+<div class="card">
+  <h2 style="font-size:.95rem;margin:0 0 12px">Şu an</h2>
+  <div class="kv" id="liveNow"></div>
+</div>
+
+<div class="card m-wide">
+  <div class="top" style="margin-bottom:9px">
+    <h2 style="font-size:.95rem;margin:0">Zamanlama akışı</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="chip active" data-filter="all">Tümü</button>
+      <button class="chip" data-filter="scheduler">Slotlar</button>
+      <button class="chip" data-filter="watchdog">Servisler</button>
+      <button class="chip" data-filter="upload">Yükleme</button>
+      <button class="chip" data-filter="error">Hatalar</button>
+    </div>
+  </div>
+  <div class="next-strip" id="taskNow"></div>
+  <div class="feed" id="feed"><div class="empty" style="padding:10px 0">Akış yükleniyor…</div></div>
+</div>
+
+<div class="card m-wide">
+  <h2 style="font-size:.95rem;margin:0 0 10px">Son videolar</h2>
+  <div id="videos">Yükleniyor…</div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '—' : v).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let feedSeq = 0;
+let feedEvents = [];
+let feedFilter = 'all';
+let feedAutoScroll = true;
+
+$('feed').addEventListener('scroll', () => {
+  const el = $('feed');
+  feedAutoScroll = el.scrollHeight - el.scrollTop - el.clientHeight < 40; // en yeni en altta
+});
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    feedFilter = chip.dataset.filter;
+    renderFeed();
+  });
+});
+
+function renderFeed() {
+  const groups = {
+    all: null,
+    scheduler: ['scheduler', 'countdown', 'optimizer'],
+    watchdog: ['resilience', 'healer', 'agent'],
+    upload: ['uploader', 'pipeline', 'webapp'],
+    error: null,
+  };
+  const rows = feedEvents.filter(e => {
+    if (e.source === 'system') return false; // iç yükleme kaydı gösterilmez
+    if (e.stage === 'test' || e.source === 'test' || e.source === 'cli') return false;
+    if (feedFilter === 'error') return e.level === 'error' || e.level === 'warn';
+    const allowed = groups[feedFilter];
+    return allowed === null || allowed.includes(e.source);
+  });
+  // kronolojik: en eski üstte, en yeni altta
+  if (!rows.length) {
+    $('feed').innerHTML = '<div class="empty" style="padding:10px 0">Bu filtrede henüz olay yok.</div>';
+    return;
+  }
+  const emoji = { info: 'ℹ️', success: '✅', warn: '⚠️', error: '❌', debug: '•' };
+  const statusPill = e => {
+    if (e.level === 'error') return '<span class="badge bad">HATA</span>';
+    if (e.level === 'success') return '<span class="badge ok">BİTTİ</span>';
+    if (/başlat|slot|başladı/i.test((e.stage || '') + ' ' + (e.message || ''))) {
+      return '<span class="badge warn">BAŞLADI</span>';
+    }
+    return '<span class="badge warn">DEVAM</span>';
+  };
+  $('feed').innerHTML = rows.map(e => `
+    <div class="feed-row">
+      <span class="feed-time">${esc(e.time || '')}</span>
+      <span class="lv-${esc(e.level || 'info')}">${emoji[e.level] || '•'}</span>
+      <span class="feed-msg"><span class="clamp2" title="${esc(e.message)}">${esc(e.message)}</span><span class="feed-src">${esc(e.source || '')}${e.stage ? ' / ' + esc(e.stage) : ''}</span></span>
+      <span>${statusPill(e)}</span>
+    </div>`).join('');
+  if (feedAutoScroll) $('feed').scrollTop = $('feed').scrollHeight;
+}
+
+async function loadLive() {
+  let s = {};
+  try { s = await (await fetch('/api/status')).json(); } catch (e) { /* geçici */ }
+  const last = feedEvents.length ? feedEvents[feedEvents.length - 1] : null;
+  if (s.running) {
+    $('liveNow').innerHTML = `
+      <span>Durum</span><b><span class="badge warn">DEVAM EDİYOR</span></b>
+      <span>Komut</span><b>${esc(s.command || '—')}</b>
+      <span>Başlangıç</span><b>${esc(s.started_at || '—')}</b>`;
+  } else {
+    $('liveNow').innerHTML = `
+      <span>Durum</span><b><span class="badge ok">HAZIR</span></b>
+      <span>Son olay</span><b class="clamp2" title="${last ? esc(last.time + ' · ' + last.message) : ''}">${last ? esc(last.time + ' · ' + last.message) : '—'}</b>`;
+  }
+}
+
+async function loadFeed(initial = false) {
+  try {
+    const params = new URLSearchParams({
+      since: initial ? 0 : feedSeq,
+      limit: initial ? 1200 : 400,
+    });
+    const data = await (await fetch('/api/feed?' + params)).json();
+    if (data.events && data.events.length) {
+      feedEvents.push(...data.events);
+      if (feedEvents.length > 2000) feedEvents.splice(0, feedEvents.length - 2000);
+      feedSeq = Math.max(feedSeq, data.seq || 0);
+      renderFeed();
+    } else if (initial) {
+      renderFeed();
+    }
+  } catch (e) { /* geçici */ }
+}
+
+const FRIENDLY = {
+  'AutoShorts-Slot-0': 'Slot 0 · 20:00',
+  'AutoShorts-Slot-1': 'Slot 1 · 01:00',
+  'AutoShorts-Slot-2': 'Slot 2 · 02:00',
+  'AutoShorts-LLM-Watchdog': 'LLM watchdog · 10 dk',
+  'AutoShorts-Upload-Retry': 'Yükleme tekrarı · 30 dk',
+};
+
+function badge(ok, text) {
+  return `<span class="badge ${ok ? 'ok' : 'bad'}">${esc(text)}</span>`;
+}
+
+async function load() {
+  let d;
+  try {
+    d = await (await fetch('/api/monitor')).json();
+  } catch (e) {
+    $('updated').textContent = 'Bağlantı yok — tekrar deneniyor…';
+    return;
+  }
+
+  $('updated').textContent = `Son kontrol: ${d.now} · otomatik yenileme 30 sn`;
+
+  const pc = d.pc || {};
+  $('pc').innerHTML = `
+    <span>Sunucu</span><b>${esc(pc.hostname)}</b>
+    <span>Yerel IP</span><b>${esc(pc.ip)}:8000</b>
+    <span>Yerel saat</span><b>${esc(d.now)}</b>
+    <span>Açılış</span><b>${esc(pc.boot)}</b>
+    <span>Disk</span><b>${esc(pc.disk_free_gb)} GB boş / ${esc(pc.disk_total_gb)} GB</b>
+    <span>Python</span><b>${esc(pc.python)}</b>
+    <span>FFmpeg</span><b>${esc(pc.ffmpeg)}</b>
+    <span>Webapp</span><b>${esc(pc.webapp)}</b>`;
+
+  const s = d.services || {};
+  $('services').innerHTML = `
+    <span>FreeLLMAPI</span><b>${badge(s.freellmapi, s.freellmapi ? 'ÇALIŞIYOR' : 'KAPALI')}</b>
+    <span>Model sayısı</span><b>${esc(s.model_count)}</b>
+    <span>Model adresi</span><b>${esc(s.model_base)}</b>
+    <span>Bekleyen yükleme</span><b>${s.upload_retries_pending > 0
+      ? badge(false, s.upload_retries_pending + ' adet') : badge(true, 'Yok')}</b>
+    <span>Telegram</span><b>${s.telegram && s.telegram.configured
+      ? badge(true, 'BAĞLI') + ' · kuyruk ' + esc(s.telegram.queued) + ' · son ' + esc(s.telegram.last_send || '—')
+      : badge(false, 'KAPALI')}</b>
+    <span>Zamanlayıcı durumu</span><b style="font-size:.72rem">${esc(s.scheduler_state)}</b>`;
+
+  const tasks = d.tasks || [];
+  const taskEmpty = d.platform && d.platform !== 'windows'
+    ? 'Zamanlayıcı container içinde çalışıyor (Windows görevi yok).'
+    : 'Görev okunamadı.';
+  $('taskNow').innerHTML = tasks.length ? tasks.map(t => `
+    <span class="next-pill">${esc(FRIENDLY[t.name] || t.name)} · ${esc(t.state)} · sonraki ${esc(t.next)}</span>
+  `).join('') : `<span class="empty">${taskEmpty}</span>`;
+
+  const videos = d.videos || [];
+  $('videos').innerHTML = videos.length ? videos.map(v => {
+    const ok = v.status === 'published' && v.verified;
+    return `<div class="vrow">
+      <div class="nm">${esc(v.filename)} ${badge(ok, esc(v.status))}</div>
+      <div class="tp">${esc(v.topic)} · ${esc(v.privacy || '—')} · deneme ${esc(v.attempts)}</div>
+      ${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.url)}</a>` : ''}
+    </div>`;
+  }).join('') : '<div class="empty">Henüz kayıt yok.</div>';
+}
+
+$('refresh').addEventListener('click', () => { load(); loadFeed(true); });
+loadFeed(true);
+load();
+loadLive();
+setInterval(load, 30000);
+setInterval(() => loadFeed(false), 5000);
+setInterval(loadLive, 3000);
+</script>
+{% endblock %}

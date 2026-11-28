@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>{% block title %}AutoShorts AI{% endblock %}</title>
+<style>
+  :root {
+    --bg: #0e0f13;
+    --panel: #171922;
+    --panel-2: #1e212c;
+    --line: #2a2e3c;
+    --text: #e8eaf0;
+    --muted: #969cae;
+    --accent: #f2622e;
+    --ok: #3ecf8e;
+    --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 64px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: .85rem; margin-bottom: 22px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-size: .8rem; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  input, select, textarea {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 13px 12px;
+    font-size: 16px; /* keeps iOS/Android from zooming on focus */
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  label.check { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--text); }
+  label.check input { width: auto; accent-color: var(--accent); }
+  button {
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+    background: var(--accent);
+    color: #fff;
+    margin-top: 18px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); margin-top: 10px; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  .err { color: var(--err); font-size: .9rem; margin-top: 10px; }
+  .upform { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .upform select { width: auto; padding: 9px 10px; font-size: 14px; }
+  .upform button { width: auto; margin: 0; padding: 10px 14px; font-size: 14px; }
+  .meta.uploaded { color: var(--ok); margin-top: 10px; }
+  .meta.uploaded a { color: var(--ok); }
+  .pool { margin-top: 12px; }
+  .pool summary { cursor: pointer; color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+  .pool-body { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 8px; }
+  .prow { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .85rem; align-items: flex-start; }
+  .prow:last-child { border-bottom: 0; }
+  .prow > span { flex: 0 0 108px; color: var(--muted); text-transform: uppercase; font-size: .7rem; letter-spacing: .04em; padding-top: 2px; }
+  .prow > b, .prow > div { flex: 1; font-weight: 500; word-break: break-word; }
+  .scene { padding: 2px 0 2px 0; }
+  .scene i { display: inline-block; width: 20px; color: var(--accent); font-style: normal; font-weight: 700; }
+  .raw-link { display: inline-block; margin-top: 8px; font-size: .8rem; color: var(--muted); }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .top > div { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { width: auto; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+{% block body %}{% endblock %}
+</div>
+</body>
+</html>

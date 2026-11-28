@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare Tunnel - ShortStube
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/cloudflared/cloudflared tunnel --no-autoupdate run --token-file /home/ubuntu/.cloudflared/token
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
