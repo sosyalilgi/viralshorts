@@ -20,8 +20,8 @@ echo "=== 3) Dockerfile'ı deploy/ sürümüyle eşitle ==="
 cp -f deploy/Dockerfile Dockerfile
 
 echo "=== 4) Image yeniden build + container yenile ==="
-docker compose build
-docker compose up -d --force-recreate
+docker compose -f deploy/docker-compose.yml build
+docker compose -f deploy/docker-compose.yml up -d --force-recreate
 
 echo "=== 5) Sağlık kontrolü ==="
 sleep 10
