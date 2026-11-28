@@ -64,6 +64,8 @@ def _parse_count(text):
     if not match:
         return None
     raw = match.group(1)
+    if not re.search(r"\d", raw):
+        return None
     value = float(raw.replace(".", "").replace(",", ".")) if raw.count(",") == 1 else float(raw.replace(",", ""))
     return int(value * multiplier)
 
@@ -133,9 +135,9 @@ def _extract(item):
 
     # accessibilityText: "Başlık, 143 million views - play Short"
     if acc:
-        match = re.search(r",\s*[\d.,]+\s*\w+\s*(?:views?|görüntüleme)", acc, re.I)
+        match = re.search(r",\s*([\d.,]+\s*\w+)\s*(?:views?|görüntüleme)", acc, re.I)
         acc_title = acc[:match.start()] if match else acc.split(", play")[0]
-        acc_views = _parse_count(acc)
+        acc_views = _parse_count(match.group(1)) if match else None
     else:
         acc_title, acc_views = "", None
 
