@@ -284,11 +284,22 @@ def discover():
         scored.append(row)
 
     scored.sort(key=lambda r: -r["score"])
+
+    # Aynı seri/tek bir kanal trendi tek sıraya yayılmasın — çeşitlilik koru.
+    diversified = []
+    for row in scored:
+        if any(intelligence.topic_similarity(row["title"], picked["title"]) >= 0.5
+               for picked in diversified):
+            continue
+        diversified.append(row)
+        if len(diversified) == 10:
+            break
+
     result = {
         "ok": True,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "config": cfg,
-        "candidates": scored[:20],
+        "candidates": diversified,
         "evergreen_fallback": cfg["evergreen"],
         "note": "Sinyal amaçlıdır. Kaynak video indirilmez; başlık kopyalanmaz.",
     }
