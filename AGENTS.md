@@ -39,6 +39,20 @@ Değişiklik akışı: Windows → public repo push → VM `scripts/vm_sync.sh` 
 `TELEGRAM_MESSAGE_PREFIX=[viral] ` ile başlar, iki proje akışı karışmaz.
 Token yalnızca `.env`'de (Windows + VM), repoya asla girmez.
 
+## Telegram kontrol merkezi (tek yönetim arayüzü)
+- Tüm yönetim `@ViralCur_bot` üzerinden: üretim, otomatik aç/kapat, gizlilik, slotlar,
+  trend, analiz, coğrafya, log/hatalar, retry. Webapp sadece `/health` backend'i.
+- **Yetki:** `TELEGRAM_ALLOWED_CHAT_IDS=1071722387` — diğer chat'ler sessizce reddedilir.
+- **Güvenlik:** LLM doğrudan komut çalıştıramaz; her işlem `modules/safe_action.py`
+  allowlist'inden geçer. `public yayın`, slot değişikliği, gizlilik, otomatik aç/kapat
+  iki adımlı onay gerektirir (`[✅ ONAY]` butonu veya `ONAY <token>`).
+- **Runtime override'lar** (restart gerektirmez, `.mp/` içinde, git'e girmez):
+  `slot_override.json`, `auto_enabled.json`, `privacy_override.json`.
+  `scheduler.py` bunları her çağrıda okur.
+- **Üretim aşamaları ShortStube'dan farklı:** `trend → konu → senaryo(6) → fakt_kontrol →
+  ses → ses_qa → görseller → montaj → render → kayıt → yayın`. Registry'de `pipeline`
+  alanı (`mode:A`, `format:long-short`, `target_seconds:30-35`) kaydedilir.
+
 ## Doğrulama katmanı
 
 `verify_topic`, `fact_check`, `upload_ledger`, `originality` ShortStube ile aynı —
