@@ -43,35 +43,39 @@ except ValueError:
 
 # Ordered preference lists. Names are matched against /v1/models output.
 CAPABILITIES = {
-    "topic":    ["auto", "auto-route", "free-router", "gemini-flash-lite", "qwen3.5-9b", "default"],
-    "script":   ["fusion", "qwq-32b", "deepseek-r1-distill-qwen-32b", "gemini-3.8-flash",
-                 "gpt-oss-120b", "auto"],
-    "metadata": ["gemini-flash-lite", "qwen3.5-9b", "gpt-5-nano", "auto", "gemini-2.5-flash-lite"],
-    "judge":    ["fusion", "qwq-32b", "gpt-oss-120b", "auto"],
-    "vision":   ["qwen2.5-vl-72b", "qwen3-vl-30b", "qwen3-vl-235b-a22b-instruct",
-                 "nemotron-3.5-super-vl", "llama-3.2-11b-vision", "aya-vision-32b"],
-    "ocr":      ["deepseek-ocr-2", "dots-ocr", "nemotron-parse-2.0"],
-    "code":     ["north-mini-code", "qwen3-coder-480b-a35b-instruct",
-                 "qwen2.5-coder-32b", "codestral", "devstral-2"],
-    "guard":    ["qwen3guard-gen-8b", "llama-guard-3-8b", "nemotron-3.5-content-safety", "sea-guard"],
-    "rank":     ["qwen3-reranker-8b", "auto"],
-    "analyst":  ["gemini-3.8-flash", "nemotron-3-ultra-550b", "qwen3.5-397b", "llama-4-scout"],
-    "optimizer": ["qwen3.5-397b", "gemini-3.8-flash", "nemotron-3-ultra-550b", "auto"],
-    "agent": ["qwen3.5-397b", "gemini-3.8-flash", "auto"],
-    "ceo": ["qwen3.5-397b", "nemotron-3-ultra-550b", "gemini-3.8-flash", "auto"],
-    # viralshorts Telegram ajanları — ücretsiz modeller, auto her zaman fallback
-    "support": ["gemini-flash-lite", "qwen3.5-9b", "auto"],
-    "creative": ["fusion", "gemini-3.8-flash", "auto"],
-    "sched": ["gemini-flash-lite", "auto"],
+    # Bu API key ile ölçülen çalışan modeller: auto, gemini-flash-lite,
+    # gpt-oss-120b, qwen3-guard-4b. free-router/auto-route/fusion 429/503,
+    # qwq-32b 404, qwen3-reranker-8b 400 dönüyor — ilk sıralara alınmaz.
+    "topic":    ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "script":   ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "metadata": ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "judge":    ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "vision":   ["auto", "gemini-flash-lite", "qwen2.5-vl-72b", "qwen3-vl-30b",
+                 "qwen3-vl-235b-a22b-instruct", "nemotron-3.5-super-vl",
+                 "llama-3.2-11b-vision", "aya-vision-32b"],
+    "ocr":      ["auto", "gemini-flash-lite", "deepseek-ocr-2", "dots-ocr", "nemotron-parse-2.0"],
+    "code":     ["auto", "gemini-flash-lite", "north-mini-code",
+                 "qwen3-coder-480b-a35b-instruct", "qwen2.5-coder-32b",
+                 "codestral", "devstral-2"],
+    "guard":    ["qwen3-guard-4b", "auto", "gemini-flash-lite", "gpt-oss-120b"],
+    "rank":     ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "analyst":  ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "optimizer": ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "agent": ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "ceo": ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    # viralshorts Telegram ajanları
+    "support": ["auto", "gemini-flash-lite", "qwen3-guard-4b"],
+    "creative": ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
+    "sched": ["auto", "gemini-flash-lite", "qwen3-guard-4b"],
 }
 
-GLOBAL_FALLBACK = ["auto", "free-router", "gemini-flash", "deepseek-v4-flash", "qwen3.8-flash"]
+GLOBAL_FALLBACK = ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"]
 
 # Optional user-facing speed/quality profiles.
 PROFILE = (os.getenv("LLM_PROFILE") or "auto").strip().lower()
 PROFILE_PREFER = {
-    "quality": ["fusion", "qwq-32b", "gpt-oss-120b"],
-    "fast": ["gemini-flash-lite", "qwen3.5-9b", "auto"],
+    "quality": ["auto", "gpt-oss-120b", "gemini-flash-lite"],
+    "fast": ["gemini-flash-lite", "auto", "qwen3-guard-4b"],
 }
 
 LAST_CALLS = []

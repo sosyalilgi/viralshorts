@@ -117,8 +117,8 @@ def fusion_script(base_prompt, topic, direction=None, count=2, retry_note=""):
     prompts = _candidate_prompts(base_prompt + retry_note, count)
     candidates = []
     for index, prompt in enumerate(prompts):
-        prefer = (["fusion", "gemini-3.8-flash"] if index == 0
-                  else ["qwq-32b", "gpt-oss-120b", "deepseek-v4-flash"])
+        prefer = (["auto", "gemini-flash-lite", "gpt-oss-120b"] if index == 0
+                  else ["gemini-flash-lite", "auto", "gpt-oss-120b"])
         try:
             response = llm.ask(task="script", prompt=prompt, prefer=prefer, timeout=120)
             script = _parse_script(response.text)
