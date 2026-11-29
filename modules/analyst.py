@@ -459,7 +459,7 @@ def build_snapshot(limit=30):
             "storyline": direction.get("storyline"),
             "privacy": (record.get("upload") or {}).get("privacy"),
             "views": views.get(video_id),
-            "originality": (record.get("originality") or {}).get("worst", {}).get("similarity"),
+            "originality": ((record.get("originality") or {}).get("worst") or {}).get("similarity"),
             "llm": (record.get("script_source") or {}).get("model"),
             "published_at": (record.get("upload") or {}).get("uploaded_at"),
         })
