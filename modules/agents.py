@@ -29,6 +29,7 @@ Mapping examples:
 - "otomatik üretimi kapat" -> action=auto, params={{"value":"off"}}
 - "gizliliği public yap" -> action=privacy, params={{"value":"public"}}
 - "bugünün trendleri ne" -> action=trend, params={{}}
+- "youtube videolarını göster" -> action=videos, params={{}}
 - "kanal büyüyor mu" -> action=analyze, params={{}}
 
 Rules:

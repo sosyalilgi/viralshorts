@@ -18,7 +18,7 @@ from modules import agents, safe_action, telegram  # noqa: E402
 
 MENU_ROWS = [
     [("📊 Durum", "cmd:status"), ("⏰ Slotlar", "cmd:slots")],
-    [("🎬 Üret", "cmd:uret"), ("📈 Trend", "cmd:trend")],
+    [("🎬 Üret", "cmd:uret"), ("🎞 Videolar", "cmd:videolar"), ("📈 Trend", "cmd:trend")],
     [("🧠 Analiz", "cmd:analiz"), ("🕐 Ülkeler", "cmd:ulke")],
     [("🔒 Gizlilik", "cmd:privacy"), ("▶️ Otomatik", "cmd:otomatik")],
     [("🚨 Hatalar", "cmd:hatalar"), ("🔁 Yükle", "cmd:yukele")],
@@ -28,7 +28,7 @@ MENU_ROWS = [
 # Eski tuş etiketleri de aynı komutlara eşlenir (client reply-keyboard cache'i).
 BUTTON_COMMANDS = {
     "☰ menü": "/menu", "menü": "/menu", "☰ menu": "/menu",
-    "🎬 üret": "/uret", "📈 trend": "/trend", "📊 durum": "/status",
+    "🎬 üret": "/uret", "🎞 videolar": "/videolar", "📈 trend": "/trend", "📊 durum": "/status",
     "🤖 agent": "/oner", "👔 ceo": "/yorum",
 }
 CLOSED_MARKUP = {"inline_keyboard": []}
@@ -73,6 +73,7 @@ def _dispatch(chat_id, command, rest=""):
         "slots": ("slots", {}),
         "sira": ("status", {}),
         "trend": ("trend", {}),
+        "videolar": ("videos", {}),
         "trendtara": ("trend", {}),
         "analiz": ("analyze", {}),
         "ulke": ("geo", {}),
@@ -174,7 +175,7 @@ HELP_TEXT = (
     "/status · /slots · /sira\n"
     "/uret [konu] · /otomatik [on|off] · /privacy [private|public]\n"
     "/saat 2 13:30 · /saatekle 21:00 · /saatsil 3\n"
-    "/trend · /analiz · /ulke · /log · /hatalar · /yukele\n"
+    "/trend · /videolar · /analiz · /ulke · /log · /hatalar · /yukele\n"
     "/oner [kanal|trend] · /yorum · /saatozeri  <i>(ücretsiz LLM ajanları)</i>\n"
     "/menu · /yardim\n\n"
     "Doğal dil de çalışır: <i>\"saatleri 9 13 17 21 yap\"</i>, "

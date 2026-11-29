@@ -5,6 +5,7 @@ komut çalıştıramaz. Tehlikeli eylemler iki adımlı onay gerektirir.
 Yalnızca TELEGRAM_ALLOWED_CHAT_IDS içindeki chat'ler işlem yapabilir.
 """
 
+import html
 import json
 import os
 import re
@@ -27,6 +28,7 @@ ACTIONS = {
     "status": (False, "sistem durumu"),
     "slots": (False, "slot listesi"),
     "trend": (False, "bugünün trend sinyalleri"),
+    "videos": (False, "YouTube videoları ve durumları"),
     "analyze": (False, "büyüme analizi"),
     "geo": (False, "kanal coğrafyası"),
     "logs": (False, "son olaylar"),
@@ -277,6 +279,26 @@ def execute(action, params):
             from modules import trend_discovery
 
             return {"ok": True, "message": trend_discovery.report_text()}
+
+        if action == "videos":
+            from modules import intelligence
+
+            rows = intelligence.load_registry()[:8]
+            lines = ["🎬 <b>YouTube videoları</b>"]
+            if not rows:
+                lines.append("  Henüz kayıtlı video yok.")
+            for row in rows:
+                upload = row.get("upload") or {}
+                topic = html.escape(str(row.get("topic") or "")[:48])
+                lines.append(
+                    f"  {str(row.get('created_at') or '')[:16]} · "
+                    f"<code>{html.escape(str(upload.get('privacy') or '?'))}</code> · "
+                    f"{html.escape(str(upload.get('status') or '?'))} · {topic}"
+                )
+                url = str(upload.get("url") or "")
+                if url and url.startswith("https://"):
+                    lines.append(f"    {html.escape(url)}")
+            return {"ok": True, "message": "\n".join(lines)}
 
         if action in ("analyze", "geo"):
             from modules import analyst, studio_analytics
