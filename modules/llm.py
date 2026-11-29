@@ -30,6 +30,17 @@ MODELS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".mp", "l
 USAGE_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".mp", "llm_usage.jsonl")
 CACHE_TTL = 600  # seconds
 
+# Geçici gateway hatalarında aynı model için üstel backoff.
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+try:
+    RETRY_LIMIT = max(0, int(os.getenv("LLM_MAX_RETRIES") or "2"))
+except ValueError:
+    RETRY_LIMIT = 2
+try:
+    RETRY_BASE = max(0.5, float(os.getenv("LLM_RETRY_BASE") or "2"))
+except ValueError:
+    RETRY_BASE = 2.0
+
 # Ordered preference lists. Names are matched against /v1/models output.
 CAPABILITIES = {
     "topic":    ["auto", "auto-route", "free-router", "gemini-flash-lite", "qwen3.5-9b", "default"],
@@ -194,13 +205,27 @@ def ask(task, prompt, json_mode=False, temperature=0.8, max_tokens=None,
                 json=body,
                 timeout=timeout,
             )
+            status = response.status_code
+            retries = 0
+            # 429/5xx geçici hatalarda aynı modeli üstel gecikmeyle yeniden dene.
+            while status in RETRYABLE_STATUS and retries < RETRY_LIMIT:
+                time.sleep(RETRY_BASE * (2 ** retries))
+                response = requests.post(
+                    f"{BASE_URL}/chat/completions",
+                    headers=_headers(),
+                    json=body,
+                    timeout=timeout,
+                )
+                status = response.status_code
+                retries += 1
             latency = round(time.time() - started, 2)
 
-            if response.status_code != 200:
-                attempts.append({"model": model, "status": response.status_code, "ok": False})
+            if status != 200:
+                attempts.append({"model": model, "status": status,
+                                 "ok": False, "retries": retries})
                 _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task,
-                           "model": model, "status": response.status_code, "ok": False,
-                           "latency": latency})
+                           "model": model, "status": status, "ok": False,
+                           "retries": retries, "latency": latency})
                 continue
 
             content = response.json()["choices"][0]["message"]["content"]
