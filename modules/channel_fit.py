@@ -173,7 +173,9 @@ def rank(limit=5):
                   key=lambda r: -(float(r.get("score") or 0)))[:8]
     scored = []
     for row in rows:
-        if not niche_match(row.get("title")):
+        title = row.get("title")
+        if not niche_match(title) or meme_score(title):
+            # Meme/kompilasyon başlıkları kanal formatına uymuyor; ceza değil, eleme.
             continue
         item = score(row)
         if item["score"] >= min_score():
