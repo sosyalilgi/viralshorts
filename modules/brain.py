@@ -280,10 +280,23 @@ class ContentBrain:
             fmt_ok, fmt_reason = format_spec.validate_script(script_data)
             if not fmt_ok:
                 print(f"   ⚠️ Format: {fmt_reason} (attempt {attempt+1}/{max_attempts}).")
+                total_words = format_spec.word_count(" ".join(s.get("text","")) for s in script_data if isinstance(s,dict))
+                # 72-76 kelimede kalırsa reddetmek yerine uzatmaya yönlendir.
+                extend_hint = ""
+                if not fmt_ok and "kelime" in fmt_reason.lower():
+                    match = re.search(r"toplam (\d+) kelime", fmt_reason)
+                    if match and format_spec.ACCEPT_MIN <= int(match.group(1)) <= format_spec.WORDS_MIN - 1:
+                        extend_hint = (
+                            f"\n\nFORMAT EXTEND HINT: The script is {match.group(1)} words, "
+                            f"which is close to the target range. "
+                            f"Rewrite each scene slightly longer (add detail/visual) "
+                            f"to reach {format_spec.WORDS_MIN}-{format_spec.WORDS_MAX} words total."
+                        )
                 format_note = (
                     f"\n\nFORMAT VIOLATION: {fmt_reason}. "
                     f"Return EXACTLY {format_spec.SCENES} scenes and "
                     f"{format_spec.WORDS_MIN}-{format_spec.WORDS_MAX} total words."
+                    + extend_hint
                 )
                 continue
 

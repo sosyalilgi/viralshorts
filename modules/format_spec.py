@@ -12,6 +12,9 @@ WORDS_MIN = 78
 WORDS_MAX = 92
 # 78 kelime gerçek TTS hızında ~26 sn veriyor; hedefe ulaşmak için prompt üst bandı ister.
 TARGET_WORDS_MIN = 88
+# LLM bazen 72-76 kelimede kalıyor; bu aralıkta reddetmek yerine sahneleri uzatıyoruz.
+ACCEPT_MIN = 72
+EXTEND_TARGET = 88
 WORDS_PER_SCENE_MIN = 13
 WORDS_PER_SCENE_MAX = 16
 SECONDS_MIN = 30
