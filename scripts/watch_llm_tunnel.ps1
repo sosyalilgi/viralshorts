@@ -22,7 +22,7 @@ while ($true) {
       if (-not (Test-Path $pyw)) { Write-Watch "pythonw missing: $pyw" }
       elseif (-not (Test-Path $tunnel)) { Write-Watch "tunnel script missing: $tunnel" }
       else {
-        Start-Process -FilePath $pyw -ArgumentList @($tunnel) -WindowStyle Hidden | Out-Null
+        Start-Process -FilePath $pyw -ArgumentList ('"' + $tunnel + '"') -WindowStyle Hidden | Out-Null
         Write-Watch "tunnel started"
       }
     }
