@@ -1,8 +1,8 @@
 # User-level reverse-SSH tunnel watchdog (no admin rights needed).
 # Registered in HKCU Run so it starts at logon; restarts the tunnel if it dies.
 $ErrorActionPreference = 'Continue'
-$pyw = 'C:\Python315\pythonw.exe'
-if (-not (Test-Path $pyw)) { $pyw = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source }
+$pyw = 'C:\Python315\python.exe'
+if (-not (Test-Path $pyw)) { $pyw = (Get-Command python.exe -ErrorAction SilentlyContinue).Source }
 $repo = Split-Path -Parent $PSScriptRoot
 $tunnel = Join-Path (Split-Path -Parent $repo) 'shortstube\scripts\win_llm_reverse_tunnel.py'
 $log = Join-Path $repo '.mp\tunnel_watchdog.log'
