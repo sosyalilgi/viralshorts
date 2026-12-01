@@ -1,5 +1,5 @@
-# Kullanıcı seviyesi reverse-SSH tünel gözcüsü (yönetici izni gerektirmez).
-# Oturum açılışında HKCU\...\Run ile başlar; tünel ölürse 60 sn içinde yeniden açar.
+# User-level reverse-SSH tunnel watchdog (no admin rights needed).
+# Registered in HKCU Run so it starts at logon; restarts the tunnel if it dies.
 $ErrorActionPreference = 'Continue'
 $pyw = 'C:\Python315\pythonw.exe'
 if (-not (Test-Path $pyw)) { $pyw = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source }
@@ -19,15 +19,15 @@ while ($true) {
     })
     Write-Watch "check alive=$($alive.Count)"
     if ($alive.Count -eq 0) {
-      if (-not (Test-Path $pyw)) { Write-Watch "pythonw yok: $pyw" }
-      elseif (-not (Test-Path $tunnel)) { Write-Watch "tunnel脚本 yok: $tunnel" }
+      if (-not (Test-Path $pyw)) { Write-Watch "pythonw missing: $pyw" }
+      elseif (-not (Test-Path $tunnel)) { Write-Watch "tunnel script missing: $tunnel" }
       else {
         Start-Process -FilePath $pyw -ArgumentList @($tunnel) -WindowStyle Hidden | Out-Null
         Write-Watch "tunnel started"
       }
     }
   } catch {
-    Write-Watch ("hata: " + $_.Exception.Message)
+    Write-Watch ("error: " + $_.Exception.Message)
   }
   Start-Sleep -Seconds 60
 }
