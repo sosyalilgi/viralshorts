@@ -119,7 +119,10 @@ Return ONLY strict JSON:
     verdicts = []
     for task in ("guard", "analyst"):
         try:
-            report, response = llm.ask_json(task=task, prompt=prompt, temperature=0.1)
+            report, response = llm.ask_json(
+                task=task, prompt=prompt, temperature=0.1,
+                required_keys=("verified", "confidence"),
+            )
             verdicts.append({
                 "verified": bool(report.get("verified")),
                 "confidence": float(report.get("confidence") or 0),
@@ -130,10 +133,17 @@ Return ONLY strict JSON:
         except Exception as e:
             verdicts.append({
                 "verified": False, "confidence": 0.0, "fact": "",
-                "reason_tr": f"Doğrulama hatası: {str(e)[:120]}",
+                "reason_tr": f"Doğrulama hatası: {str(e)[:300]}",
                 "model": "unavailable",
             })
 
+    # Altyapı hatası, "konu uydurma" ile karıştırılmamalı: iki oy da LLM
+    # erişilemediği için düştüyse sorun konu değil gateway'dir.
+    infra_error = all(
+        v.get("model") == "unavailable"
+        and v.get("reason_tr", "").startswith("Doğrulama hatası:")
+        for v in verdicts
+    )
     positives = [v for v in verdicts if v["verified"]
                  and v["confidence"] >= MIN_CONFIDENCE]
     verified = len(positives) >= 1
@@ -142,7 +152,7 @@ Return ONLY strict JSON:
     if verified:
         try:
             brief_report, _ = llm.ask_json(
-                task="analyst",
+                task="analyst", required_keys=("brief",),
                 prompt=(
                     "Write a factual brief (6-8 short sentences) about this VERIFIED topic. "
                     "Use only established facts; no speculation, no invented details, "
@@ -162,6 +172,7 @@ Return ONLY strict JSON:
 
     result = {
         "verified": verified,
+        "infra_error": infra_error,
         "confidence": chosen["confidence"],
         "fact": chosen["fact"],
         "brief": brief,
@@ -226,7 +237,8 @@ Return ONLY strict JSON:
     try:
         from modules import llm
 
-        report, _ = llm.ask_json(task="analyst", prompt=prompt, temperature=0.1)
+        report, _ = llm.ask_json(task="analyst", prompt=prompt, temperature=0.1,
+                                 required_keys=("scenes",))
         scenes = report.get("scenes") or []
         cleaned = []
         for item in scenes[:format_spec.SCENES]:
@@ -282,7 +294,8 @@ Return ONLY strict JSON:
     try:
         from modules import llm
 
-        report, response = llm.ask_json(task="guard", prompt=prompt, temperature=0.1)
+        report, response = llm.ask_json(task="guard", prompt=prompt, temperature=0.1,
+                                        required_keys=("ok",))
         unsupported = [str(x)[:160] for x in (report.get("unsupported") or [])][:10]
         ok = bool(report.get("ok")) and not unsupported
         return {
@@ -296,6 +309,6 @@ Return ONLY strict JSON:
         # Doğrulama yapılamadıysa yayın yok — fail-safe.
         return {
             "ok": False, "severity": "block", "unsupported": [],
-            "reason_tr": f"Fakt kontrolü çalışmadı: {str(e)[:120]}",
+            "reason_tr": f"Fakt kontrolü çalışmadı: {str(e)[:300]}",
             "model": "unavailable",
         }

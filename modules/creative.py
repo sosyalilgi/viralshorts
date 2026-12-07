@@ -165,7 +165,8 @@ def guard_check(title, description, tags=None, script_text=""):
         "Be balanced — ordinary edutainment should pass."
     )
     try:
-        result, response = llm.ask_json(task="guard", prompt=prompt, temperature=0.1)
+        result, response = llm.ask_json(task="guard", prompt=prompt, temperature=0.1,
+                                        required_keys=("ok",))
         ok = bool(result.get("ok", True))
         reasons = [str(r)[:200] for r in (result.get("reasons") or [])][:5]
         return {"ok": ok, "reasons": reasons, "model": response.model}

@@ -454,6 +454,13 @@ async def generate_one(args):
             activity.emit("pipeline", "info", "konu", f"Konu seçildi: {topic}", run_id=run_id)
 
             verification = fact_check.verify_topic(topic, direction.get("topic_seed", ""))
+            if verification.get("infra_error"):
+                # LLM erişimi yoksa 3 farklı konu denemek anlamsız — tek net hata.
+                reason = verification.get("reason_tr", "LLM erişilemiyor")
+                activity.emit("pipeline", "error", "doğrulama",
+                              f"LLM erişimi yok — konu doğrulanamadı: {reason}",
+                              run_id=run_id)
+                return fail("konu", f"LLM erişilemiyor: {reason}")
             if verification.get("verified"):
                 break
             activity.emit("pipeline", "warn", "konu",

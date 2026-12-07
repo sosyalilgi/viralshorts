@@ -40,6 +40,18 @@ LOG_FILE = os.path.join(PROJECT_ROOT, ".mp", "scheduler.log")
 RUN_LOCK = os.path.join(PROJECT_ROOT, ".mp", "scheduler_run.lock")
 
 
+def llm_ready(attempts=3, delay=5):
+    """Canlı LLM gateway kontrolü — diskteki model listesine güvenmez."""
+    from modules import llm
+
+    for attempt in range(attempts):
+        if llm.endpoint_alive():
+            return True, attempt + 1
+        if attempt + 1 < attempts:
+            time.sleep(delay)
+    return False, attempts
+
+
 @contextmanager
 def run_guard():
     """Tek seferde yalnızca bir slot çalışsın — önceki bitmeden yeni başlamasın."""
@@ -391,15 +403,14 @@ def _run_once_inner(slot_index=0, force=False, dry_run=False):
     # LLM erişimi: Docker'da harici (host/tunnel), yerel router başlatma yok.
     # Sadece erişilebilirliği kontrol et — Windows kısayolu çalıştırma.
     if os.path.exists("/.dockerenv"):
-        from modules import llm
-
-        try:
-            models = llm.discover_models()
-            if not models:
-                raise RuntimeError("model listesi boş")
-        except Exception as e:
-            log(f"❌ FreeLLMAPI erişilemiyor: {str(e)[:120]} — slot kilitli kalacak.")
+        # .mp/llm_models.json eski model listesini sakladığı için gateway kapalıyken
+        # discover_models() yine dolu dönerdi. Yalnızca canlı yanıta güveniyoruz.
+        ready, tries = llm_ready()
+        if not ready:
+            log(f"❌ FreeLLMAPI erişilemiyor ({tries} canlı deneme) — slot kilitli kalacak.")
             return 1
+        if tries > 1:
+            log(f"✅ FreeLLMAPI {tries}. denemede erişilebilir oldu.")
     else:
         health = llm_guard.ensure()
         if not health.get("ok"):

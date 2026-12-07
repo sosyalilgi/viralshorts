@@ -321,8 +321,11 @@ def execute(action, params):
                     rows.append(row)
             lines = [("🚨 " if action == "errors" else "📜 ") + f"<b>{'Hatalar' if action == 'errors' else 'Son olaylar'}</b>"]
             for row in rows[-12:]:
+                text = str(row.get("message", ""))
+                infra = ("Doğrulama hatası" in text or "All 4 models failed" in text
+                         or "LLM erişilemiyor" in text)
                 lines.append(f"  {row.get('ts','')} · {row.get('source','')} · "
-                             f"{str(row.get('message',''))[:110]}")
+                             f"{text[:400] if infra else text[:110]}")
             return {"ok": True, "message": "\n".join(lines)}
 
         if action == "retry":

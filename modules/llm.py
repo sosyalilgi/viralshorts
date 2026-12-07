@@ -57,7 +57,9 @@ CAPABILITIES = {
     "code":     ["auto", "gemini-flash-lite", "north-mini-code",
                  "qwen3-coder-480b-a35b-instruct", "qwen2.5-coder-32b",
                  "codestral", "devstral-2"],
-    "guard":    ["qwen3-guard-4b", "auto", "gemini-flash-lite", "gpt-oss-120b"],
+    # qwen3-guard-4b bir safety classifier; istenen JSON şemasını uygulamaz
+    # (her yanıt {"Safety": ...}). Bu yüzden son sıraya alındı.
+    "guard":    ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
     "rank":     ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
     "analyst":  ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
     "optimizer": ["auto", "gemini-flash-lite", "gpt-oss-120b", "qwen3-guard-4b"],
@@ -91,8 +93,12 @@ def _headers():
     return {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
 
 
-def discover_models(force=False):
-    """Return the list of model ids, cached for CACHE_TTL seconds."""
+def discover_models(force=False, allow_stale=True):
+    """Return model ids, cached for CACHE_TTL seconds.
+
+    allow_stale=False disables the on-disk fallback: health checks must never
+    treat a cached list as proof that the gateway is reachable.
+    """
     now = time.time()
     if not force and _MODELS_CACHE["ids"] and now - _MODELS_CACHE["at"] < CACHE_TTL:
         return _MODELS_CACHE["ids"]
@@ -106,7 +112,7 @@ def discover_models(force=False):
     except Exception as e:
         print(f"⚠️ Model discovery failed: {e}")
 
-    if not ids and os.path.exists(MODELS_FILE):
+    if not ids and allow_stale and os.path.exists(MODELS_FILE):
         try:
             with open(MODELS_FILE, "r", encoding="utf-8") as f:
                 ids = json.load(f).get("ids", [])
@@ -122,6 +128,18 @@ def discover_models(force=False):
         except OSError:
             pass
     return ids
+
+
+def endpoint_alive(timeout=8):
+    """Live-only gateway probe — no in-memory or on-disk model cache."""
+    try:
+        response = requests.get(f"{BASE_URL}/models", headers=_headers(),
+                                timeout=timeout)
+        if response.status_code != 200:
+            return False
+        return bool([m for m in response.json().get("data", []) if m.get("id")])
+    except Exception:
+        return False
 
 
 def _resolve(name, available):
@@ -176,7 +194,7 @@ def _clean_json(text):
 
 
 def ask(task, prompt, json_mode=False, temperature=0.8, max_tokens=None,
-        prefer=None, fallback=None, timeout=90, votes=1):
+        prefer=None, fallback=None, timeout=90, votes=1, required_keys=None):
     """
     Ask the best available model for this task.
 
@@ -236,7 +254,17 @@ def ask(task, prompt, json_mode=False, temperature=0.8, max_tokens=None,
             if json_mode:
                 content = _clean_json(content)
                 # Some routers ignore response_format but still return valid JSON.
-                json.loads(content)
+                parsed = json.loads(content)
+                # Bazı modeller (ör. qwen3-guard-4b) şemayı yoksayıp kendi
+                # JSON'larını döner. Eksik anahtar = başarısız deneme sayılır.
+                missing = [k for k in (required_keys or []) if k not in parsed]
+                if missing:
+                    attempts.append({"model": model, "status": 200, "ok": False,
+                                     "schema_missing": missing, "latency": latency})
+                    _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task,
+                               "model": model, "status": 200, "ok": False,
+                               "schema_missing": missing, "latency": latency})
+                    continue
 
             attempts.append({"model": model, "status": 200, "ok": True, "latency": latency})
             _log_call({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "task": task,
@@ -254,9 +282,10 @@ def ask(task, prompt, json_mode=False, temperature=0.8, max_tokens=None,
     )
 
 
-def ask_json(task, prompt, **kwargs):
-    """Ask and guarantee a parsed JSON object."""
-    response = ask(task, prompt, json_mode=True, **kwargs)
+def ask_json(task, prompt, required_keys=None, **kwargs):
+    """Ask and guarantee a parsed JSON object with the expected keys."""
+    response = ask(task, prompt, json_mode=True,
+                   required_keys=required_keys, **kwargs)
     return json.loads(_clean_json(response.text)), response
 
 

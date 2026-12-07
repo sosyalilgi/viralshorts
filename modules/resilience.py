@@ -125,10 +125,8 @@ def router_alive():
     if IS_DOCKER:
         from modules import llm
 
-        try:
-            return bool(llm.discover_models())
-        except Exception:
-            return False
+        # Önbellekli model listesi gateway kapalıyken de dolu kalabilir.
+        return llm.endpoint_alive()
     from modules import llm_guard
 
     return llm_guard.is_alive()
